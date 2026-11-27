@@ -15,8 +15,11 @@ import static org.rmj.g3appdriver.utils.ServiceScheduler.FIFTEEN_MINUTE_PERIODIC
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -105,6 +108,27 @@ public class Activity_SplashScreen extends AppCompatActivity{
         }
     }
 
+    private void OpenPlayStoreAndExit() {
+        String packageName = getPackageName();
+
+        Intent intent = new Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=" + packageName)
+        );
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)
+            ));
+        }
+
+        finishAffinity();
+    }
+
     private void InitializeAppContentDisclosure(){
 
         boolean isFirstLaunch = AppConfigPreference.getInstance(Activity_SplashScreen.this).isAppFirstLaunch();
@@ -169,32 +193,72 @@ public class Activity_SplashScreen extends AppCompatActivity{
     }
 
     private void InitializeAppData(){
-        mViewModel.InitializeData(new VMSplashScreen.OnInitializeCallback() {
+
+        mViewModel.CheckVersion(new VMSplashScreen.OnCheckVersion() {
             @Override
-            public void OnProgress(String args, int progress) {
-                prgrssBar.setProgress(progress);
+            public void OnUpdated() {
+
+                mViewModel.InitializeData(new VMSplashScreen.OnInitializeCallback() {
+                    @Override
+                    public void OnProgress(String args, int progress) {
+                        prgrssBar.setProgress(progress);
+                    }
+
+                    @Override
+                    public void OnSuccess() {
+                        startActivity(new Intent(Activity_SplashScreen.this, Activity_Main.class));
+                        finish();
+                    }
+
+                    @Override
+                    public void OnNoSession() {
+                        poLogin.launch(new Intent(Activity_SplashScreen.this, Activity_Login.class));
+                    }
+
+                    @Override
+                    public void OnFailed(String message) {
+                        poMessage.initDialog();
+                        poMessage.setIcon(R.drawable.baseline_error_24);
+                        poMessage.setTitle("Guanzon Circle");
+                        poMessage.setMessage(message);
+                        poMessage.setPositiveButton("Okay", (view, dialog) -> {
+                            dialog.dismiss();
+                            finish();
+                        });
+                        poMessage.show();
+                    }
+                });
+
             }
 
             @Override
-            public void OnSuccess() {
-                startActivity(new Intent(Activity_SplashScreen.this, Activity_Main.class));
-                finish();
-            }
-
-            @Override
-            public void OnNoSession() {
-                poLogin.launch(new Intent(Activity_SplashScreen.this, Activity_Login.class));
-            }
-
-            @Override
-            public void OnFailed(String message) {
+            public void OnOutdated(String message) {
                 poMessage.initDialog();
                 poMessage.setIcon(R.drawable.baseline_error_24);
-                poMessage.setTitle("Guanzon Circle");
+                poMessage.setTitle("Time for Update");
                 poMessage.setMessage(message);
-                poMessage.setPositiveButton("Okay", (view, dialog) -> {
-                    dialog.dismiss();
-                    finish();
+                poMessage.setPositiveButton("Okay", new MessageBox.DialogButton() {
+                    @Override
+                    public void OnButtonClick(View view, AlertDialog dialog) {
+                        dialog.dismiss();
+                        OpenPlayStoreAndExit();
+                    }
+                });
+                poMessage.show();
+            }
+
+            @Override
+            public void OnError(String message) {
+                poMessage.initDialog();
+                poMessage.setIcon(R.drawable.baseline_error_24);
+                poMessage.setTitle("Application Error");
+                poMessage.setMessage(message);
+                poMessage.setPositiveButton("Okay", new MessageBox.DialogButton() {
+                    @Override
+                    public void OnButtonClick(View view, AlertDialog dialog) {
+                        dialog.dismiss();
+                        finishAffinity();
+                    }
                 });
                 poMessage.show();
             }

@@ -118,8 +118,8 @@ public class TestAppVersion {
     }
 
     @Test
-    public void test05CheckUpdate() throws Exception{
-        VersionInfo loResult = poVersion.CheckUpdate();
+    public void test05GetUpdate() throws Exception{
+        VersionInfo loResult = poVersion.GetUpdate();
 
         if(loResult != null){
             isSuccess = true;

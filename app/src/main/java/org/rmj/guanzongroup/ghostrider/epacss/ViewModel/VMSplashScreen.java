@@ -32,6 +32,7 @@ import org.rmj.g3appdriver.lib.Etc.Barangay;
 import org.rmj.g3appdriver.lib.Etc.Branch;
 import org.rmj.g3appdriver.lib.Etc.Province;
 import org.rmj.g3appdriver.lib.Etc.Town;
+import org.rmj.g3appdriver.lib.Version.AppVersion;
 import org.rmj.g3appdriver.utils.ConnectionUtil;
 import org.rmj.g3appdriver.utils.Task.OnDoBackgroundTaskListener;
 import org.rmj.g3appdriver.utils.Task.OnLoadApplicationListener;
@@ -48,8 +49,10 @@ public class VMSplashScreen extends AndroidViewModel {
     private final AppConfigPreference poConfig;
     private final EmployeeMaster poUser;
     private final EmployeeSession poSession;
+    private final AppVersion poVersion;
 
     private String message;
+    private OnCheckVersion foCallback;
 
     public VMSplashScreen(@NonNull Application application) {
         super(application);
@@ -59,18 +62,11 @@ public class VMSplashScreen extends AndroidViewModel {
         this.poConfig = AppConfigPreference.getInstance(instance);
         this.poUser = new EmployeeMaster(instance);
         this.poSession = EmployeeSession.getInstance(instance);
-        this.poConfig.setPackageName(BuildConfig.APPLICATION_ID);
-        this.poConfig.setProductID("gRider");
-        this.poConfig.setUpdateLocally(false);
-        this.poConfig.setTestCase(false);
-        this.poConfig.setupAppVersionInfo(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME, "");
-
-        ETokenInfo loToken = new ETokenInfo();
-        loToken.setTokenInf("temp_token");
-        CheckConnection();
+        this.poVersion = new AppVersion(instance);
     }
 
     public void CheckConnection(){
+
         TaskExecutor.Execute(null, new OnDoBackgroundTaskListener() {
             @Override
             public Object DoInBackground(Object args) {
@@ -94,13 +90,59 @@ public class VMSplashScreen extends AndroidViewModel {
         });
     }
 
+    public void CheckVersion(OnCheckVersion foCallback){
+
+        TaskExecutor.Execute(null, new OnDoBackgroundTaskListener() {
+
+            @Override
+            public Object DoInBackground(Object args) {
+
+                if (!poConn.isDeviceConnected()){
+                    return 0;
+                } else if (!poVersion.CheckVersion(String.valueOf(BuildConfig.VERSION_CODE))) {
+                    return 2;
+                }
+                return 1;
+            }
+
+            @Override
+            public void OnPostExecute(Object object) {
+
+                switch ((int) object){
+
+                    case 0:
+                        foCallback.OnError(poConn.getMessage());
+                        break;
+                    case 1:
+                        foCallback.OnUpdated();
+                        break;
+                    default:
+                        foCallback.OnOutdated(poVersion.getMessage());
+                }
+            }
+        });
+    }
+
     public void InitializeData(OnInitializeCallback mListener){
 
         TaskExecutor loTask = new TaskExecutor();
         loTask.setOnLoadApplicationListener(new OnLoadApplicationListener() {
             @Override
             public Object DoInBackground() {
+
                 try{
+
+                    poConfig.setPackageName(BuildConfig.APPLICATION_ID);
+                    poConfig.setProductID("gRider");
+                    poConfig.setUpdateLocally(false);
+                    poConfig.setTestCase(false);
+                    poConfig.setupAppVersionInfo(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME, "");
+
+                    ETokenInfo loToken = new ETokenInfo();
+                    loToken.setTokenInf("temp_token");
+
+                    CheckConnection();
+
                     if(poConn.isDeviceConnected()){
 
                         if(!new Branch(instance).ImportBranches()){
@@ -197,5 +239,11 @@ public class VMSplashScreen extends AndroidViewModel {
         void OnSuccess();
         void OnNoSession();
         void OnFailed(String message);
+    }
+
+    public interface OnCheckVersion{
+        void OnUpdated();
+        void OnOutdated(String message);
+        void OnError(String message);
     }
 }

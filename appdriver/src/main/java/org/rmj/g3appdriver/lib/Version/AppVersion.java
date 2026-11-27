@@ -43,45 +43,6 @@ public class AppVersion {
         return message;
     }
 
-    public boolean SubmitUserAppVersion(){
-        try{
-            EEmployeeInfo loUser = poUser.getUserNonLiveData();
-            JSONObject params = new JSONObject();
-            params.put("sUserIDxx", loUser.getUserIDxx());
-            params.put("sProdctID", poConfig.ProducID());
-            params.put("sIMEINoxx", poTlphony.getDeviceID());
-            params.put("sAppVersn", poConfig.getVersionCode());
-
-            String lsAddress = poApi.getUrlSubmitAppVersion();
-
-            String lsResponse = WebClient.sendRequest(
-                    lsAddress,
-                    params.toString(),
-                    poHeaders.getHeaders());
-
-            if(lsResponse == null){
-                message = SERVER_NO_RESPONSE;
-                Log.e(TAG, message);
-                return false;
-            }
-
-            JSONObject loResponse = new JSONObject(lsResponse);
-            String lsResult = loResponse.getString("result");
-            if(lsResult.equalsIgnoreCase("error")){
-                JSONObject loError = loResponse.getJSONObject("error");
-                message = getErrorMessage(loError);
-                Log.e(TAG, loError.toString());
-                return false;
-            }
-
-            return true;
-        } catch (Exception e){
-            e.printStackTrace();
-            message = getLocalMessage(e);
-            return false;
-        }
-    }
-
     public List<VersionInfo> GetVersionInfo(){
         try{
             List<VersionInfo> loVersion = new ArrayList<>();
@@ -133,7 +94,7 @@ public class AppVersion {
         }
     }
 
-    public VersionInfo CheckUpdate(){
+    public VersionInfo GetUpdate(){
         try{
             VersionInfo loVersion = new VersionInfo();
             String lsAddress = poApi.getUrlCheckUpdate();
@@ -185,5 +146,81 @@ public class AppVersion {
             message = getLocalMessage(e);
             return null;
         }
+    }
+
+    public boolean SubmitUserAppVersion(){
+
+        try{
+            EEmployeeInfo loUser = poUser.getUserNonLiveData();
+            JSONObject params = new JSONObject();
+            params.put("sUserIDxx", loUser.getUserIDxx());
+            params.put("sProdctID", poConfig.ProducID());
+            params.put("sIMEINoxx", poTlphony.getDeviceID());
+            params.put("sAppVersn", poConfig.getVersionCode());
+
+            String lsAddress = poApi.getUrlSubmitAppVersion();
+
+            String lsResponse = WebClient.sendRequest(
+                    lsAddress,
+                    params.toString(),
+                    poHeaders.getHeaders());
+
+            if(lsResponse == null){
+                message = SERVER_NO_RESPONSE;
+                Log.e(TAG, message);
+                return false;
+            }
+
+            JSONObject loResponse = new JSONObject(lsResponse);
+            String lsResult = loResponse.getString("result");
+            if(lsResult.equalsIgnoreCase("error")){
+                JSONObject loError = loResponse.getJSONObject("error");
+                message = getErrorMessage(loError);
+                Log.e(TAG, loError.toString());
+                return false;
+            }
+
+            return true;
+        } catch (Exception e){
+            e.printStackTrace();
+            message = getLocalMessage(e);
+            return false;
+        }
+    }
+
+    public boolean CheckVersion(String fsAppVrsn){
+
+        try{
+
+            JSONObject params = new JSONObject();
+            params.put("sAppvrsn", fsAppVrsn);
+
+            String lsAddress = poApi.getUrlCheckAppVersion();
+
+            String lsResponse = WebClient.sendRequest(
+                    lsAddress,
+                    params.toString(),
+                    poHeaders.getHeaders());
+
+            if(lsResponse == null){
+                message = SERVER_NO_RESPONSE;
+                return false;
+            }
+
+            JSONObject loResponse = new JSONObject(lsResponse);
+            String lsResult = loResponse.getString("result");
+            if(lsResult.equalsIgnoreCase("error")){
+                JSONObject loError = loResponse.getJSONObject("error");
+                message = getErrorMessage(loError);
+                Log.e(TAG, loError.toString());
+                return false;
+            }
+            return true;
+
+        } catch (Exception e){
+            message = getLocalMessage(e);
+            return false;
+        }
+
     }
 }

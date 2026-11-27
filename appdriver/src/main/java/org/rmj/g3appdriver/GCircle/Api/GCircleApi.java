@@ -107,6 +107,7 @@ public class GCircleApi extends WebApi {
     private static final String REQUEST_USER_ACCESS = "security/request_android_object.php";
 
     private static final String URL_SUBMIT_APP_VERSION = "security/updateUserAppVersion.php";
+    private static final String URL_CHECK_APP_VERSION = "security/app_date_checker.php";
     private static final String URL_VERSION_LOG = "query/get_version_info.php";
     private static final String URL_CHECK_UPDATE = "query/check_update.php";
 
@@ -892,6 +893,15 @@ public class GCircleApi extends WebApi {
         }
         Log.d(TAG, "Initialize api:" + LIVE + URL_SUBMIT_APP_VERSION);
         return LIVE + URL_SUBMIT_APP_VERSION;
+    }
+
+    public String getUrlCheckAppVersion() {
+        if(isUnitTest()) {
+            Log.d(TAG, "Initialize api:" + LOCAL + URL_CHECK_APP_VERSION);
+            return LOCAL + URL_CHECK_APP_VERSION;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + URL_CHECK_APP_VERSION);
+        return LIVE + URL_CHECK_APP_VERSION;
     }
 
     public String getUrlVersionLog() {
