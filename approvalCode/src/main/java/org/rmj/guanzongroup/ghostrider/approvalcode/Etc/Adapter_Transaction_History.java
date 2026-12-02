@@ -54,8 +54,8 @@ public class Adapter_Transaction_History extends RecyclerView.Adapter<Adapter_Tr
                                 loBranch.getBranchInfoNonLive(laDataFiltered.get(position).getsSourceNo().substring(0, 4)).getBranchNm();
 
         holder.mtv_branch.setText("Requested By: " + lsBranchNm);
-        holder.mtv_supplier.setText(laDataFiltered.get(position).getxSupplier() == null ? "N/A" : laDataFiltered.get(position).getxSupplier());
-        holder.mtv_amt.setText(laDataFiltered.get(position).getnTotal() == null ? "0.00" : laDataFiltered.get(position).getnTotal());
+        holder.mtv_supplier.setText("Supplied By: " + (laDataFiltered.get(position).getxSupplier() == null ? "N/A" : laDataFiltered.get(position).getxSupplier()));
+        holder.mtv_amt.setText("Total Amount of: " + (laDataFiltered.get(position).getnTotal() == null ? "0.00" : laDataFiltered.get(position).getnTotal()));
 
         holder.view.setOnClickListener(new View.OnClickListener() {
             @Override
