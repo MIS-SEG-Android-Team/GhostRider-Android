@@ -69,14 +69,14 @@ public class VMApprovalSelection extends AndroidViewModel {
     public LiveData<List<ECASApprovalCode>> getCASApprovalCodes(){
         return poSys.GetCASApprovalCodes();
     }
-    public LiveData<List<ECASRequests>> getCASRequests(String fsSource, String dFrom, String dTo){
-        return poSys.GetCASRequests(fsSource, dFrom, dTo);
+    public LiveData<List<ECASRequests>> getCASRequests(String fsSource){
+        return poSys.GetCASRequests(fsSource);
     }
     public LiveData<ECASRequests> GetRequestDetail(String sTransNox){
         return poSys.GetRequestDetail(sTransNox);
     }
-    public LiveData<List<ECASRequests>> GetCASHistory(String fsSource, String dFrom, String dTo){
-        return poSys.GetCASHistory(fsSource, dFrom, dTo);
+    public LiveData<List<ECASRequests>> GetCASHistory(String fsSource){
+        return poSys.GetCASHistory(fsSource);
     }
 
     public String getLatestStamp(){
@@ -133,13 +133,13 @@ public class VMApprovalSelection extends AndroidViewModel {
         });
     }
 
-    public void importCASRequests(String fsSrcCd, String fsDtFrom, String fsDto, Boolean fbyHistory, onDownload foCallback){
+    public void importCASRequests(String fsSrcCd, Boolean fbyHistory, onDownload foCallback){
 
         TaskExecutor.Execute(null, new OnDoBackgroundTaskListener() {
             @Override
             public Object DoInBackground(Object args) {
 
-                if (!poSys.ImportCASRequests(poMaster.getEmployeeID(), fsSrcCd, fsDtFrom, fsDto, fbyHistory)){
+                if (!poSys.ImportCASRequests(poMaster.getEmployeeID(), fsSrcCd, fbyHistory)){
                     return poSys.getMessage();
                 }
                 return "CAS Transactions successfully downloaded";

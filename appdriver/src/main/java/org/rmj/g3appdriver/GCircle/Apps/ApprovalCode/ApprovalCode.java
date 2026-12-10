@@ -169,11 +169,11 @@ public class ApprovalCode {
     public LiveData<List<ECASApprovalCode>> GetCASApprovalCodes(){
         return poCASDao.getCASApprovalCodes();
     }
-    public LiveData<List<ECASRequests>> GetCASRequests(String fsSource, String dFrom, String dTo){
-        return poCASReqDao.GetRequests(fsSource, dFrom, dTo);
+    public LiveData<List<ECASRequests>> GetCASRequests(String fsSource){
+        return poCASReqDao.GetRequests(fsSource);
     }
-    public LiveData<List<ECASRequests>> GetCASHistory(String fsSource, String dFrom, String dTo){
-        return poCASReqDao.GetHistory(fsSource, dFrom, dTo);
+    public LiveData<List<ECASRequests>> GetCASHistory(String fsSource){
+        return poCASReqDao.GetHistory(fsSource);
     }
     public LiveData<ECASRequests> GetRequestDetail(String sTransNox){
         return poCASReqDao.GetRequestDetail(sTransNox);
@@ -402,13 +402,11 @@ public class ApprovalCode {
         }
     }
 
-    public boolean ImportCASRequests(String fsEmployID, String fsSrcCd, String fsDtFrom, String fsDto, Boolean fbyHistory){
+    public boolean ImportCASRequests(String fsEmployID, String fsSrcCd, Boolean fbyHistory){
         try{
             JSONObject params = new JSONObject();
             params.put("sEmployID", fsEmployID);
             params.put("sSourceCD", fsSrcCd);
-            params.put("dFrom", fsDtFrom);
-            params.put("dTo", fsDto);
             params.put("fByHistory", fbyHistory);
 
             String lsResponse = WebClient.sendRequest(

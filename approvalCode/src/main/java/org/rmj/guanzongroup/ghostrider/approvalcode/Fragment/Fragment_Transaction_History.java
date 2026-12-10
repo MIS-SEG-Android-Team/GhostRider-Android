@@ -55,7 +55,6 @@ public class Fragment_Transaction_History extends Fragment {
     private VMApprovalSelection mViewModel;
     private Adapter_Transaction_History loAdapter;
 
-    private String lsStrtDte, lsEndDte;
     private double lnAmtFilter = 0.00;
 
     private ConstraintLayout layout_no_data;
@@ -79,8 +78,6 @@ public class Fragment_Transaction_History extends Fragment {
         View v = inflater.inflate(R.layout.layout_transaction_history, container, false);
 
         mViewModel = new ViewModelProvider(this).get(VMApprovalSelection.class);
-        lsStrtDte = GetLastMonth();
-        lsEndDte = GetDateToday();
 
         layout_no_data = v.findViewById(R.id.layout_no_data);
         tie_search = v.findViewById(R.id.tie_search);
@@ -109,12 +106,12 @@ public class Fragment_Transaction_History extends Fragment {
 
     private void ImportTransactionRequests(){
 
-        mViewModel.importCASRequests(lsArgCode, lsStrtDte, lsEndDte, lsArgType.equals("4"),  new VMApprovalSelection.onDownload() {
+        mViewModel.importCASRequests(lsArgCode, lsArgType.equals("4"),  new VMApprovalSelection.onDownload() {
             @Override
             public void onFinished(String message) {
 
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
-                InitTransactionRequests(lsStrtDte, lsEndDte, 0);
+                InitTransactionRequests(0);
             }
         });
     }
@@ -152,27 +149,11 @@ public class Fragment_Transaction_History extends Fragment {
 
                         if (menuItem.getItemId() == org.rmj.g3appdriver.R.id.action_download){
 
-                            MaterialDatePicker.Builder<Pair<Long, Long>> loBuilder = MaterialDatePicker.Builder.dateRangePicker();
-                            loBuilder.setTitleText("Select Date Range");
-
-                            MaterialDatePicker<Pair<Long, Long>> loPicker = loBuilder.build();
-                            loPicker.addOnPositiveButtonClickListener(new MaterialPickerOnPositiveButtonClickListener<Pair<Long, Long>>() {
-                                @Override
-                                public void onPositiveButtonClick(Pair<Long, Long> selection) {
-                                    Long startRange = selection.first;
-                                    Long endRange = selection.second;
-
-                                    lsStrtDte = GetDateFormat(startRange);
-                                    lsEndDte = GetDateFormat(endRange);
-
-                                    ImportTransactionRequests();
-                                }
-                            });
-                            loPicker.show(getParentFragmentManager(), "DATE_RANGE_PICKER");
+                            ImportTransactionRequests();
                             
                         }  else if (menuItem.getItemId() == org.rmj.g3appdriver.R.id.action_amount_all) {
 
-                            InitTransactionRequests(lsStrtDte, lsEndDte, 0);
+                            InitTransactionRequests(0);
 
                         } else if (menuItem.getItemId() == org.rmj.g3appdriver.R.id.action_amount_below) {
 
@@ -180,7 +161,7 @@ public class Fragment_Transaction_History extends Fragment {
                                 @Override
                                 public void OnSubmit(String fsEntry) {
                                     lnAmtFilter = Double.parseDouble(fsEntry);
-                                    InitTransactionRequests(lsStrtDte, lsEndDte, 1);
+                                    InitTransactionRequests(1);
                                 }
                             });
                             
@@ -190,7 +171,7 @@ public class Fragment_Transaction_History extends Fragment {
                                 @Override
                                 public void OnSubmit(String fsEntry) {
                                     lnAmtFilter = Double.parseDouble(fsEntry);
-                                    InitTransactionRequests(lsStrtDte, lsEndDte, 2);
+                                    InitTransactionRequests(2);
                                 }
                             });
 
@@ -200,12 +181,11 @@ public class Fragment_Transaction_History extends Fragment {
                                 @Override
                                 public void OnSubmit(String fsEntry) {
                                     lnAmtFilter = Double.parseDouble(fsEntry);
-                                    InitTransactionRequests(lsStrtDte, lsEndDte, 3);
+                                    InitTransactionRequests(3);
                                 }
                             });
 
                         }
-
                         return false;
                     }
                 });
@@ -213,11 +193,11 @@ public class Fragment_Transaction_History extends Fragment {
         });
     }
 
-    private void InitTransactionRequests(String lsStartDt, String lsEndDt, int fnFilter){
+    private void InitTransactionRequests(int fnFilter){
 
         if (lsArgType.equals("3")){
 
-            mViewModel.getCASRequests(lsArgCode, lsStartDt, lsEndDt).observe(getViewLifecycleOwner(), new Observer<List<ECASRequests>>() {
+            mViewModel.getCASRequests(lsArgCode).observe(getViewLifecycleOwner(), new Observer<List<ECASRequests>>() {
                 @Override
                 public void onChanged(List<ECASRequests> ecasRequests) {
 
@@ -252,7 +232,7 @@ public class Fragment_Transaction_History extends Fragment {
             });
         } else if (lsArgType.equals("4")){
 
-            mViewModel.GetCASHistory(lsArgCode, lsStartDt, lsEndDt).observe(getViewLifecycleOwner(), new Observer<List<ECASRequests>>() {
+            mViewModel.GetCASHistory(lsArgCode).observe(getViewLifecycleOwner(), new Observer<List<ECASRequests>>() {
                 @Override
                 public void onChanged(List<ECASRequests> ecasRequests) {
 
@@ -365,25 +345,4 @@ public class Fragment_Transaction_History extends Fragment {
         }
     }
 
-    private String GetLastMonth(){
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
-            return LocalDateTime.now().minusMonths(1).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        }else {
-            Calendar today = Calendar.getInstance();
-            today.add(Calendar.MONTH, -1);
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(today.getTime());
-        }
-    }
-
-    private String GetDateToday(){
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
-            return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        }else {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(Calendar.getInstance().getTime());
-        }
-    }
-
-    private String GetDateFormat(Long fsDate){
-        return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(fsDate);
-    }
 }

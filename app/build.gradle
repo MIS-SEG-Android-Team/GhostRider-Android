@@ -22,8 +22,8 @@ android {
         applicationId "org.rmj.guanzongroup.ghostrider.epacss"
         minSdk 24
         targetSdk 36
-        versionCode 109
-        versionName "Guanzon Circle v4.28.071.099 s"
+        versionCode 110
+        versionName "Guanzon Circle v4.28.071.100 s"
         multiDexEnabled true
 
         ndk {

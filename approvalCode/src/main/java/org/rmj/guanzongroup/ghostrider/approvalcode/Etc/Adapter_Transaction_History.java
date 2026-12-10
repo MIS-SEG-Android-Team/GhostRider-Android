@@ -3,6 +3,7 @@ package org.rmj.guanzongroup.ghostrider.approvalcode.Etc;
 import android.annotation.SuppressLint;
 import android.app.Application;
 import android.content.Context;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -118,12 +119,14 @@ public class Adapter_Transaction_History extends RecyclerView.Adapter<Adapter_Tr
                     String lsBranchNm = loBranch.getBranchInfoNonLive(requests.getsSourceNo().substring(0, 4)) == null ? "" :
                             loBranch.getBranchInfoNonLive(requests.getsSourceNo().substring(0, 4)).getBranchNm();
 
-                    if (requests.getxSupplier().toLowerCase().contains(constraint.toString().toLowerCase()) ||
-                            requests.getsSourceNo().toLowerCase().contains(constraint.toString().toLowerCase()) ||
-                            (lsBranchNm.toLowerCase().contains(constraint.toString().toLowerCase()) && !lsBranchNm.isEmpty()) ){
-
-                            filterSearch.add(requests);
+                    if(requests.getxSupplier().toLowerCase().contains(constraint.toString().toLowerCase())){
+                        filterSearch.add(requests);
+                    }else if (requests.getsSourceNo().toLowerCase().contains(constraint.toString().toLowerCase())){
+                        filterSearch.add(requests);
+                    }else if ((!lsBranchNm.isEmpty()) && lsBranchNm.toLowerCase().contains(constraint.toString().toLowerCase())) {
+                        filterSearch.add(requests);
                     }
+                    Log.d("this is branch", lsBranchNm);
                 }
                 laDataFiltered = filterSearch;
             }

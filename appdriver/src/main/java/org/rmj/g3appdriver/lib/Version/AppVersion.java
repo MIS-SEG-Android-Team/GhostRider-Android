@@ -202,6 +202,7 @@ public class AppVersion {
                     params.toString(),
                     poHeaders.getHeaders());
 
+            Log.e(TAG, lsResponse);
             if(lsResponse == null){
                 message = SERVER_NO_RESPONSE;
                 return false;
@@ -212,7 +213,6 @@ public class AppVersion {
             if(lsResult.equalsIgnoreCase("error")){
                 JSONObject loError = loResponse.getJSONObject("error");
                 message = getErrorMessage(loError);
-                Log.e(TAG, loError.toString());
                 return false;
             }
             return true;
