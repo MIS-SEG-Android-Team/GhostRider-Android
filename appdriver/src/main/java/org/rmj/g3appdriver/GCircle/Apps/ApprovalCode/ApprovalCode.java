@@ -17,6 +17,7 @@ import static org.rmj.g3appdriver.dev.Api.ApiResult.getErrorMessage;
 import static org.rmj.g3appdriver.etc.AppConstants.getLocalMessage;
 
 import android.app.Application;
+import android.os.Environment;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
@@ -492,7 +493,7 @@ public class ApprovalCode {
             }
 
             //initialize target directory for the attachments
-            String lsDir = instance.getExternalFilesDir(null).getAbsolutePath() + "/CASApproval/0032/" + fsSourceNo + "/";
+            String lsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath() + "/CASApproval/0032/" + fsSourceNo + "/";
             JSONArray laDetail = loResponse.getJSONArray("detail");
 
             for (int i = 0; i < laDetail.length(); i++) {

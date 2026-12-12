@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.MenuItem;
@@ -426,7 +427,7 @@ public class Activity_FileViewer extends AppCompatActivity{
                         return false;
                     }
 
-                    String lsDir = poInstance.getExternalFilesDir(null).getAbsolutePath() + "/CASApproval/0032/" + fsSourceNo + "/";
+                    String lsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath() + "/CASApproval/0032/" + fsSourceNo + "/";
                     if (!loFile.IsFileExist(lsDir)){
 
                         if (!loFile.CreateDirectory(lsDir)){
