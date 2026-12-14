@@ -63,6 +63,13 @@ public class VMSplashScreen extends AndroidViewModel {
         this.poUser = new EmployeeMaster(instance);
         this.poSession = EmployeeSession.getInstance(instance);
         this.poVersion = new AppVersion(instance);
+
+        //set config defaults
+        poConfig.setPackageName(BuildConfig.APPLICATION_ID);
+        poConfig.setProductID("gRider");
+        poConfig.setUpdateLocally(false);
+        poConfig.setTestCase(false);
+        poConfig.setupAppVersionInfo(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME, "");
     }
 
     public void CheckConnection(){
@@ -131,12 +138,6 @@ public class VMSplashScreen extends AndroidViewModel {
             public Object DoInBackground() {
 
                 try{
-
-                    poConfig.setPackageName(BuildConfig.APPLICATION_ID);
-                    poConfig.setProductID("gRider");
-                    poConfig.setUpdateLocally(false);
-                    poConfig.setTestCase(false);
-                    poConfig.setupAppVersionInfo(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME, "");
 
                     ETokenInfo loToken = new ETokenInfo();
                     loToken.setTokenInf("temp_token");
