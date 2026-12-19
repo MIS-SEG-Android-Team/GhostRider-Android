@@ -16,23 +16,34 @@ plugins {
 }
 
 android {
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "org.rmj.guanzongroup.ghostrider.epacss"
         minSdk 24
-        targetSdk 35
-        versionCode 99
-        versionName "Guanzon Circle v4.28.071.096 s"
+        targetSdk 36
+        versionCode 110
+        versionName "Guanzon Circle v4.28.071.100 s"
         multiDexEnabled true
 
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            //noinspection ChromeOsAbiSupport
+            abiFilters "arm64-v8a"
+        }
 
-        javaCompileOptions {
-            annotationProcessorOptions {
-                arguments = ["room.schemaLocation":
-                                     "$projectDir/schemas".toString()]
+        // Load CMake build
+        externalNativeBuild {
+            cmake {
+                file("src/main/cpp/CMakeLists.txt")
             }
+        }
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    externalNativeBuild {
+        cmake {
+            version "3.22.1"
         }
     }
 
@@ -58,71 +69,71 @@ android {
 
     namespace 'org.rmj.guanzongroup.ghostrider.epacss'
 
-    packagingOptions {
-        resources.merges.add("core.properties")
-        pickFirst 'lib/arm64-v8a/libc++_shared.so'
-        pickFirst 'lib/armeabi-v7a/libc++_shared.so'
-        pickFirst 'lib/x86/libc++_shared.so'
-        pickFirst 'lib/x86_64/libc++_shared.so'
+    packaging {
+        resources {
+            merges.add("core.properties")
+        }
+        jniLibs {
+            // Setting this to false allows the OS to mmap the library directly from the APK.
+            // This requires the library to be page-aligned (16KB for Android 15).
+            useLegacyPackaging = false
+
+            // Remove unsupported architectures and specific non-compliant .so files
+            excludes.addAll(
+                    "lib/mips/**",
+                    "lib/mips64/**",
+                    "lib/armeabi/**",
+                    "lib/arm64-v8a/**",
+                    "lib/armeabi-v7a/**",
+                    "lib/x86_64/libopencv_java4.so",
+                    "lib/x86_64/libc++_shared.so",
+                    "lib/x86_64/libucs-credential.so"
+            )
+        }
+        dex {
+            useLegacyPackaging = false
+        }
     }
+
     buildFeatures {
         buildConfig true
     }
 }
 
-/*configurations.implementation {
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
-}*/
-
 dependencies {
-
-    implementation 'androidx.appcompat:appcompat:1.7.1'
-
-    implementation 'com.google.android.material:material:1.13.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
-
-    implementation 'androidx.navigation:navigation-fragment:2.9.5'
-    implementation 'androidx.navigation:navigation-ui:2.9.5'
-
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
+    implementation 'androidx.navigation:navigation-fragment:2.8.5'
+    implementation 'androidx.navigation:navigation-ui:2.8.5'
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'androidx.lifecycle:lifecycle-extensions:2.2.0'
-
-    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.9.4'
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4'
-
+    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7'
     implementation 'com.squareup.picasso:picasso:2.71828'
-
     implementation 'com.google.android.gms:play-services-location:21.3.0'
-    implementation 'com.google.android.gms:play-services-auth:21.4.0'
-
-    implementation 'androidx.activity:activity:1.10.1'
-
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
+    implementation 'androidx.activity:activity:1.9.3'
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
-
-    //noinspection GradleCompatible
     implementation 'com.android.support:cardview-v7:28.0.0'
     implementation "androidx.cardview:cardview:1.0.0"
-
     implementation 'androidx.preference:preference:1.2.1'
 
-    implementation 'com.google.firebase:firebase-auth:24.0.1'
-    implementation 'com.google.firebase:firebase-core:21.1.1'
-    implementation("com.google.firebase:firebase-inappmessaging-display-ktx:21.0.2")
-    implementation 'com.google.firebase:firebase-crashlytics:20.0.2'
-    implementation 'com.google.firebase:firebase-analytics:23.0.0'
-    implementation 'com.google.firebase:firebase-messaging:25.0.1'
+    // Import the Firebase BoM
+    implementation platform('com.google.firebase:firebase-bom:34.16.0')
 
-    implementation platform('com.google.firebase:firebase-bom:34.3.0')
+    // When using the BoM, you don't specify versions in Firebase library dependencies
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-inappmessaging-display'
+    implementation 'com.google.firebase:firebase-crashlytics'
+    implementation 'com.google.firebase:firebase-analytics'
+    implementation 'com.google.firebase:firebase-messaging'
 
-    implementation("io.grpc:grpc-okhttp:1.73.0")
-    implementation 'androidx.work:work-runtime:2.10.2'
-
-    implementation 'commons-io:commons-io:2.19.0'
-
-    implementation 'com.github.mhiew:android-pdf-viewer:3.2.0-beta.3'
-
+    implementation("io.grpc:grpc-okhttp:1.68.1")
+    implementation 'androidx.work:work-runtime:2.9.1'
+    implementation 'commons-io:commons-io:2.18.0'
     implementation project(path: ':authLibrary')
     implementation project(path: ':documentScanner')
     implementation project(path: ':ahMonitoring')
@@ -142,6 +153,5 @@ dependencies {
     implementation project(':evaluation')
     implementation project(':ganado')
     implementation project(':sales')
-    
     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
 }

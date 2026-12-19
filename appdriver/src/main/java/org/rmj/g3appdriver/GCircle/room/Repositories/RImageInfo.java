@@ -26,6 +26,7 @@ import android.widget.ImageView;
 import androidx.lifecycle.LiveData;
 
 import org.json.JSONObject;
+import org.rmj.apprdiver.util.WebFile;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DImageInfo;
 import org.rmj.g3appdriver.GCircle.room.Entities.EImageInfo;
 import org.rmj.g3appdriver.GCircle.room.GGC_GCircleDB;
@@ -43,11 +44,9 @@ import java.util.Locale;
 public class RImageInfo {
     private static final String TAG = "DB_Image_Repository";
     private final DImageInfo poDao;
-
     private final AppConfigPreference poConfig;
     private final EmployeeSession poSession;
     private final AppTokenManager poToken;
-
     private String message;
 
     public RImageInfo(Application instance){
@@ -59,6 +58,47 @@ public class RImageInfo {
 
     public String getMessage() {
         return message;
+    }
+
+    public String getClientToken(){
+
+        String lsClient = poToken.GetClientToken();
+
+        if(lsClient == null){
+            Log.e(TAG, poToken.getMessage());
+            message = "No generated client token to upload image.";
+            return null;
+        }
+
+        String lsAccess = poToken.GetAccessToken(lsClient);
+
+        if(lsAccess == null){
+            Log.e(TAG, message);
+            message = "No generated access token to upload image.";
+            return null;
+        }
+
+        return lsAccess;
+    }
+
+    public String getClientToken(String fsClientID, String fsUserID){
+
+        String lsClient = poToken.GetClientToken(fsClientID, fsUserID);
+        if(lsClient == null){
+            Log.e(TAG, poToken.getMessage());
+            message = "No generated client token to download image.";
+            return null;
+        }
+
+        String lsAccess = poToken.GetAccessToken(lsClient);
+
+        if(lsAccess == null){
+            Log.e(TAG, message);
+            message = "No generated access token to download image.";
+            return null;
+        }
+
+        return lsAccess;
     }
 
     public LiveData<EImageInfo> getImageLocation(String sDtlSrcNo, String sImageNme) {
@@ -324,7 +364,7 @@ public class RImageInfo {
             String lsTransNo = CreateUniqueID();
 
             loImage.setTransNox(lsTransNo);
-            loImage.setFileCode(args5);
+            loImage.setsClientID(poSession.getClientId());
             loImage.setDtlSrcNo(poSession.getUserID());
             loImage.setSourceCD("SSDD");
             loImage.setMD5Hashx(WebFileServer.createMD5Hash(args2));
@@ -334,9 +374,93 @@ public class RImageInfo {
             loImage.setFileLoct(args2);
             loImage.setLongitud(args3);
             loImage.setLatitude(args4);
+            loImage.setFileCode(args5);
 
             poDao.SaveImageInfo(loImage);
             Log.d(TAG, "SSDD Image has been saved.");
+
+            return lsTransNo;
+        } catch (Exception e){
+            e.printStackTrace();
+            message = getLocalMessage(e);
+            return null;
+        }
+
+    }
+
+    /**
+     *
+     * @param args1 transaction number from downloaded attachment
+     * @param args2 source code
+     * @param args3 source number
+     * @param args4 filename
+     * @param args5 file location
+     * @param args6 md5 hash
+     * @param args7 file code
+     * @param args8 client id
+     * @param args9 detail sourcen oo
+     * @return returns transaction no. if operation succeed, else null if operation fails. Call getMessage() to get error message.
+     */
+    public String SaveCASAttachments(String args1, String args2, String args3, String args4, String args5, String args6, String args7, String args8, String args9){
+
+        try{
+            EImageInfo loImage = new EImageInfo();
+            loImage.setTransNox(args1);
+            loImage.setSourceCD(args2);
+            loImage.setSourceNo(args3);
+            loImage.setImageNme(args4);
+            loImage.setFileLoct(args5);
+            loImage.setMD5Hashx(args6);
+            loImage.setFileCode(args7);
+            loImage.setsClientID(args8);
+            loImage.setDtlSrcNo(args9);
+            loImage.setSendStat("1"); //consider that this method is only used for downloading attachments from cas request
+            loImage.setLatitude("0.00000");
+            loImage.setLongitud("0.00000");
+
+            poDao.SaveImageInfo(loImage);
+            Log.d(TAG, "SSDD Image has been saved.");
+
+            return args1;
+        } catch (Exception e){
+            e.printStackTrace();
+            message = getLocalMessage(e);
+            return null;
+        }
+
+    }
+
+    /**
+     *
+     * @param args Branc_Visit_Master Transaction Number
+     * @param args1 image file name
+     * @param args2 image file location
+     * @param args3 current device location (Longitude)
+     * @param args4 current device location (Latitude)
+     * @param args5 category id / file code
+     * @return returns transaction no. if operation succeed, else null if operation fails. Call getMessage() to get error message.
+     */
+    public String SaveBranchVisitImage(String args, String args1, String args2, String args3, String args4, String args5){
+
+        try{
+            EImageInfo loImage = new EImageInfo();
+            String lsTransNo = CreateUniqueID();
+
+            loImage.setTransNox(lsTransNo);
+            loImage.setsClientID(poSession.getClientId());
+            loImage.setDtlSrcNo(poSession.getUserID());
+            loImage.setSourceCD("BVS");
+            loImage.setMD5Hashx(WebFileServer.createMD5Hash(args2));
+            loImage.setCaptured(AppConstants.DATE_MODIFIED());
+            loImage.setSourceNo(args);
+            loImage.setImageNme(args1);
+            loImage.setFileLoct(args2);
+            loImage.setLongitud(args3);
+            loImage.setLatitude(args4);
+            loImage.setFileCode(args5);
+
+            poDao.SaveImageInfo(loImage);
+            Log.d(TAG, "Branch Visit Image has been saved.");
 
             return lsTransNo;
         } catch (Exception e){
@@ -370,19 +494,9 @@ public class RImageInfo {
                 return fsVal;
             }
 
-            String lsClient = poToken.GetClientToken();
-
-            if(lsClient == null){
-                Log.e(TAG, poToken.getMessage());
-                message = "No generated client token to upload image.";
-                return null;
-            }
-
-            String lsAccess = poToken.GetAccessToken(lsClient);
-
+            //initialize client access, set static token for SSDD Images to be downloaded BY ANY USERS
+            String lsAccess = getClientToken();
             if(lsAccess == null){
-                Log.e(TAG, message);
-                message = "No generated access token to upload image.";
                 return null;
             }
 
@@ -431,6 +545,110 @@ public class RImageInfo {
             message = getLocalMessage(e);
             reportException(poSession.getUserID(), message);
             return null;
+        }
+    }
+
+
+    /**
+     *
+     * @param fsVal transaction no of image needed to download.
+     * @return true if operation succeed, else false if operation fails. Call getMessage() to get error message.
+     */
+    public Boolean DownloadImageFile(String fsVal){
+
+        try {
+
+            if(poConfig.getTestStatus()){
+                message = "This feature is not available for testing...";
+                return false;
+            }
+
+            EImageInfo loDetail = poDao.GetImageInfo(fsVal);
+            if(loDetail == null){
+                message = "Unable to find image to download.";
+                return false;
+            }
+
+            //initialize client access, set static token for image to be downloaded BY ANY USERS
+            String lsAccess = getClientToken(loDetail.getsClientID(), loDetail.getDtlSrcNo());
+            if(lsAccess == null){
+                message = "Unable to generate access key";
+                return false;
+            }
+
+            org.json.simple.JSONObject loDownload = WebFile.DownloadFile(lsAccess, loDetail.getFileCode(), loDetail.getDtlSrcNo(), loDetail.getImageNme(), loDetail.getSourceCD(), loDetail.getTransNox(), "");
+            if (loDownload == null){
+                message = "No response from Web Server";
+                return false;
+            }
+            if (loDownload.get("result").equals("success")){
+
+                org.json.simple.JSONObject loResult = (org.json.simple.JSONObject) loDownload.get("payload");
+                if (WebFile.Base64ToFile(loResult.get("data").toString(), loResult.get("hash").toString(), loDetail.getFileLoct().substring(0, loDetail.getFileLoct().lastIndexOf("/") + 1), loDetail.getImageNme() )){
+                    message = "File downloaded successfully";
+                    return true;
+                }
+                message = "Failed to download file";
+                return false;
+            }
+            message = ((org.json.simple.JSONObject) loDownload.get("error")).get("message").toString();
+            return false;
+
+        }catch (Exception e){
+            message = e.getMessage();
+            return false;
+        }
+    }
+
+    /**
+     *
+     * @param fsVal source no of image needed to download.
+     * @return true if operation succeed, else false if operation fails. Call getMessage() to get error message.
+     */
+    public Boolean DownloadImageSource(String fsVal){
+
+        try {
+
+            if(poConfig.getTestStatus()){
+                message = "This feature is not available for testing...";
+                return false;
+            }
+
+            EImageInfo loDetail = poDao.GetImageInfo(fsVal);
+            if(loDetail == null){
+                message = "Unable to find image to download.";
+                return false;
+            }
+
+            //initialize client access, set static token for image to be downloaded BY ANY USERS
+            String lsAccess = getClientToken();
+            if(lsAccess == null){
+                message = "Unable to generate access key";
+                return false;
+            }
+            Log.d("Access Key", lsAccess);
+
+            org.json.simple.JSONObject loDownload = WebFile.DownloadFile(lsAccess, loDetail.getFileCode(), loDetail.getDtlSrcNo(), loDetail.getImageNme(), loDetail.getSourceCD(), loDetail.getSourceNo(), "");
+            if (loDownload == null){
+                message = "No response from Web Server";
+                return false;
+            }
+            if (loDownload.get("result").equals("success")){
+
+                org.json.simple.JSONObject loResult = (org.json.simple.JSONObject) loDownload.get("payload");
+                if (WebFile.Base64ToFile(loResult.get("data").toString(), loResult.get("hash").toString(), loDetail.getFileLoct().substring(0, loDetail.getFileLoct().lastIndexOf("/") + 1), loDetail.getImageNme() )){
+                    message = "File downloaded successfully";
+                    return true;
+                }
+                message = "Failed to download file";
+                return false;
+            }
+            message = ((org.json.simple.JSONObject) loDownload.get("error")).get("message").toString();
+            return false;
+
+        }catch (Exception e){
+            message = e.getMessage();
+            return false;
         }
     }
 

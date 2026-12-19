@@ -11,7 +11,10 @@
 
 package org.rmj.guanzongroup.ghostrider.approvalcode.ViewModel;
 
+import android.annotation.SuppressLint;
 import android.app.Application;
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
@@ -28,6 +31,8 @@ import org.rmj.g3appdriver.GCircle.room.Entities.ESCA_Request;
 
 import org.rmj.g3appdriver.GCircle.Apps.ApprovalCode.ApprovalCode;
 import org.rmj.g3appdriver.GCircle.room.GGC_GCircleDB;
+import org.rmj.g3appdriver.etc.FileUtility;
+import org.rmj.g3appdriver.utils.ConnectionUtil;
 import org.rmj.g3appdriver.utils.Task.OnDoBackgroundTaskListener;
 import org.rmj.g3appdriver.utils.Task.OnTaskExecuteListener;
 import org.rmj.g3appdriver.utils.Task.TaskExecutor;
@@ -35,12 +40,14 @@ import org.rmj.g3appdriver.utils.Task.TaskExecutor;
 import java.util.List;
 
 public class VMApprovalSelection extends AndroidViewModel {
+
     public static final String TAG = VMApprovalSelection.class.getSimpleName();
 
     private final EmployeeMaster poMaster;
     private final ApprovalCode poSys;
     private final DSCARqstEmp poDaoRstEmp;
     private final DApprovalCode poUser;
+
     private String lomessage;
 
     public VMApprovalSelection(@NonNull Application application) {
@@ -62,21 +69,22 @@ public class VMApprovalSelection extends AndroidViewModel {
     public LiveData<List<ECASApprovalCode>> getCASApprovalCodes(){
         return poSys.GetCASApprovalCodes();
     }
-    public LiveData<List<ECASRequests>> getCASRequests(String fsSource, String dFrom, String dTo){
-        return poSys.GetCASRequests(fsSource, dFrom, dTo);
+    public LiveData<List<ECASRequests>> getCASRequests(String fsSource){
+        return poSys.GetCASRequests(fsSource);
     }
     public LiveData<ECASRequests> GetRequestDetail(String sTransNox){
         return poSys.GetRequestDetail(sTransNox);
     }
-    public LiveData<List<ECASRequests>> GetCASHistory(String fsSource, String dFrom, String dTo){
-        return poSys.GetCASHistory(fsSource, dFrom, dTo);
+    public LiveData<List<ECASRequests>> GetCASHistory(String fsSource){
+        return poSys.GetCASHistory(fsSource);
     }
 
     public String getLatestStamp(){
         return poSys.getLatestStamp();
     }
 
-    public void updateCASRequest(String fsAuthType, String fsTransNox,  String fscTranStat, OnApproval foCallback){
+    public void updateCASRequest(String fsAuthType, String fsTransNox,  String fscTranStat, OnTransaction foCallback){
+
         TaskExecutor.Execute(null, new OnTaskExecuteListener() {
             @Override
             public void OnPreExecute() {
@@ -124,16 +132,17 @@ public class VMApprovalSelection extends AndroidViewModel {
             }
         });
     }
-    public void importCASRequests(String fsSrcCd, onDownload foCallback){
+
+    public void importCASRequests(String fsSrcCd, Boolean fbyHistory, onDownload foCallback){
 
         TaskExecutor.Execute(null, new OnDoBackgroundTaskListener() {
             @Override
             public Object DoInBackground(Object args) {
 
-                if (!poSys.ImportCASRequests(poMaster.getEmployeeID(), fsSrcCd)){
+                if (!poSys.ImportCASRequests(poMaster.getEmployeeID(), fsSrcCd, fbyHistory)){
                     return poSys.getMessage();
                 }
-                return "CAS Requests successfully downloaded";
+                return "CAS Transactions successfully downloaded";
             }
 
             @Override
@@ -192,7 +201,7 @@ public class VMApprovalSelection extends AndroidViewModel {
         void onFinished(String message);
     }
 
-    public interface OnApproval{
+    public interface OnTransaction {
         void OnLoad(String fsTitle, String fsMessage);
         void OnSuccess();
         void OnFailed(String fsMessage);

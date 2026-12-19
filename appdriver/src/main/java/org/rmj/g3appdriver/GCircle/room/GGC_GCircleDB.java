@@ -31,10 +31,13 @@ import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBankInfo;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBarangayInfo;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBarcode;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBarcodeDetail;
+import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBranchVisitChecklist;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBranchInfo;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBranchLoanApplication;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBranchOpeningMonitor;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBranchPerformance;
+import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBranchVisitDetail;
+import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DBranchVisitMaster;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DCASApprovalCode;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DCASRequests;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DCIEvaluation;
@@ -67,6 +70,7 @@ import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DItinerary;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DLRDcp;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DLoanTypes;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DLocatorSysLog;
+import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DMC_Contract;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DMcBrand;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DMcCategory;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DMcModel;
@@ -112,10 +116,13 @@ import org.rmj.g3appdriver.GCircle.room.Entities.EBankInfo;
 import org.rmj.g3appdriver.GCircle.room.Entities.EBarangayInfo;
 import org.rmj.g3appdriver.GCircle.room.Entities.EBarcode;
 import org.rmj.g3appdriver.GCircle.room.Entities.EBarcodeDetail;
+import org.rmj.g3appdriver.GCircle.room.Entities.EBranchVisitChecklist;
 import org.rmj.g3appdriver.GCircle.room.Entities.EBranchInfo;
 import org.rmj.g3appdriver.GCircle.room.Entities.EBranchLoanApplication;
 import org.rmj.g3appdriver.GCircle.room.Entities.EBranchOpenMonitor;
 import org.rmj.g3appdriver.GCircle.room.Entities.EBranchPerformance;
+import org.rmj.g3appdriver.GCircle.room.Entities.EBranchVisitDetail;
+import org.rmj.g3appdriver.GCircle.room.Entities.EBranchVisitMaster;
 import org.rmj.g3appdriver.GCircle.room.Entities.ECASApprovalCode;
 import org.rmj.g3appdriver.GCircle.room.Entities.ECASRequests;
 import org.rmj.g3appdriver.GCircle.room.Entities.ECIEvaluation;
@@ -148,6 +155,7 @@ import org.rmj.g3appdriver.GCircle.room.Entities.EItinerary;
 import org.rmj.g3appdriver.GCircle.room.Entities.ELoanTerm;
 import org.rmj.g3appdriver.GCircle.room.Entities.ELoanTypes;
 import org.rmj.g3appdriver.GCircle.room.Entities.EMCColor;
+import org.rmj.g3appdriver.GCircle.room.Entities.EMCContractInfo;
 import org.rmj.g3appdriver.GCircle.room.Entities.EMCModelCashPrice;
 import org.rmj.g3appdriver.GCircle.room.Entities.EMcBrand;
 import org.rmj.g3appdriver.GCircle.room.Entities.EMcCategory;
@@ -262,7 +270,11 @@ import org.rmj.g3appdriver.GCircle.room.Entities.EUncapturedClient;
         ESSDDepartments.class,
         ESSDDCategories.class,
         ESSDDMaster.class,
-        ESSDDetail.class}, version = 46, exportSchema = false)
+        ESSDDetail.class,
+        EMCContractInfo.class,
+        EBranchVisitChecklist.class,
+        EBranchVisitMaster.class,
+        EBranchVisitDetail.class}, version = 48,exportSchema = true)
 public abstract class GGC_GCircleDB extends RoomDatabase {
     private static final String TAG = "GhostRider_DB_Manager";
     private static GGC_GCircleDB instance;
@@ -348,6 +360,10 @@ public abstract class GGC_GCircleDB extends RoomDatabase {
     public abstract DSSDDCategories ssdCategoriesDao();
     public abstract DSSDDMaster ssdMasterDao();
     public abstract DSSDDetail ssdDetailDao();
+    public abstract DMC_Contract mcontractDao();
+    public abstract DBranchVisitChecklist branchChecklistDao();
+    public abstract DBranchVisitMaster branchVisitMasterDao();
+    public abstract DBranchVisitDetail branchVisitDetailDao();
 
 
     public static synchronized GGC_GCircleDB getInstance(Context context){
@@ -356,7 +372,7 @@ public abstract class GGC_GCircleDB extends RoomDatabase {
                             GGC_GCircleDB.class, "GGC_ISysDBF.db")
                     .allowMainThreadQueries()
                     .addCallback(roomCallBack)
-                    .addMigrations(MIGRATION_V46)
+                    .addMigrations(MIGRATION_V48)
                     .build();
         }
         return instance;
@@ -391,7 +407,7 @@ public abstract class GGC_GCircleDB extends RoomDatabase {
         }
     }
 
-    static final Migration MIGRATION_V46 = new Migration(45, 46) {
+    static final Migration MIGRATION_V48 = new Migration(47, 48) {
         @Override
         public void migrate(SupportSQLiteDatabase database) {
 
@@ -475,17 +491,34 @@ public abstract class GGC_GCircleDB extends RoomDatabase {
 
             //Add the new table
             database.execSQL("CREATE TABLE IF NOT EXISTS `SSDD_Master` " +
-                    "(`sTransNox` TEXT NOT NULL, `dTransact` TEXT, `cTranStat` TEXT, `sDeptIDxx` TEXT, " +
+                    "(`sTransNox` TEXT NOT NULL, `dTransact` TEXT, `cTranStat` TEXT, `sDeptIDxx` TEXT, `cSendStat` TEXT, " +
                     "PRIMARY KEY(`sTransNox`))");
 
             //Add the new table
             database.execSQL("CREATE TABLE IF NOT EXISTS `SSDD_Detail` " +
-                    "(sTransNox TEXT NOT NULL, sCategrID TEXT NOT NULL, nRatingxx REAL, sRemarksx TEXT, dEvaluate TEXT, PRIMARY KEY(sTransNox, sCategrID))");
+                    "(sTransNox TEXT NOT NULL, sCategrID TEXT NOT NULL, nRatingxx TEXT, sRemarksx TEXT, dEvaluate TEXT, PRIMARY KEY(sTransNox, sCategrID))");
 
             //Add the new table
-            database.execSQL("CREATE TABLE IF NOT EXISTS `SSDD_Images` (" +
-                    "sTransNox TEXT NOT NULL, sReferNox TEXT, sCategrID TEXT, nEntryNox TEXT, " +
-                    "sScanndID TEXT, sImageNme TEXT, sMD5Hashx TEXT, sImagePth TEXT, dImgeDate TEXT, cImgeStat TEXT, PRIMARY KEY(sTransNox))");
+            database.execSQL("CREATE TABLE IF NOT EXISTS `MC_Contract_Info` (" +
+                    "sTransNox TEXT NOT NULL, sBranchCd TEXT, dTransact TEXT, sClientID TEXT, " +
+                    "sReferNox TEXT, sAcctNmbr TEXT, dPurchase TEXT, drNo TEXT, sSerialID TEXT, nAcctTerm INTEGER NOT NULL, nDownPaym REAL NOT NULL, nMonAmort REAL NOT NULL, " +
+                    "nRebatesx REAL NOT NULL, nPenaltyx REAL NOT NULL, dFirstPay TEXT, sRemarksx TEXT, cTranStat TEXT, sSendStat TEXT, " +
+                    "PRIMARY KEY(sTransNox))");
+
+            //Add the new table
+            database.execSQL("CREATE TABLE IF NOT EXISTS `Branch_Visit_Checklist` (" +
+                    "sCategrID TEXT NOT NULL, sDescript TEXT, cRecdStat TEXT, " +
+                    "PRIMARY KEY(sCategrID))");
+
+            //Add the new table
+            database.execSQL("CREATE TABLE IF NOT EXISTS `Branch_Visit_Master` (" +
+                    "sTransNox TEXT NOT NULL, dTransact TEXT, sBranchCd TEXT, sUserIDxx TEXT, cTranStat TEXT, cSendStat TEXT, " +
+                    "PRIMARY KEY(sTransNox))");
+
+            //Add the new table
+            database.execSQL("CREATE TABLE IF NOT EXISTS `Branch_Visit_Detail` (" +
+                    "sTransNox TEXT NOT NULL, sCategrID TEXT NOT NULL, sRemarksx TEXT, " +
+                    "PRIMARY KEY(sTransNox, sCategrID))");
 
             if (!CheckColumnExists(database, "Ganado_Online", "nCashPrce")){
                 database.execSQL("ALTER TABLE Ganado_Online ADD COLUMN nCashPrce REAL");
@@ -504,6 +537,18 @@ public abstract class GGC_GCircleDB extends RoomDatabase {
             }
             if (!CheckColumnExists(database, "Barcode_Detail", "sSerialID")){
                 database.execSQL("ALTER TABLE Barcode_Detail ADD COLUMN sSerialID TEXT");
+            }
+            if (!CheckColumnExists(database, "Image_Information", "sClientID")){
+                database.execSQL("ALTER TABLE Image_Information ADD COLUMN sClientID TEXT");
+            }
+            if (!CheckColumnExists(database, "LR_DCP_Collection_Detail", "sEWalletReference")){
+                database.execSQL("ALTER TABLE LR_DCP_Collection_Detail ADD COLUMN sEWalletReference TEXT");
+            }
+            if (!CheckColumnExists(database, "CAS_Requests", "xSupplier")){
+                database.execSQL("ALTER TABLE CAS_Requests ADD COLUMN xSupplier TEXT");
+            }
+            if (!CheckColumnExists(database, "CAS_Requests", "nTotal")){
+                database.execSQL("ALTER TABLE CAS_Requests ADD COLUMN nTotal TEXT");
             }
         }
     };

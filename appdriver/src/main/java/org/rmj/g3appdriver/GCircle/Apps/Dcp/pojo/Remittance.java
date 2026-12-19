@@ -84,8 +84,9 @@ public class Remittance {
     }
 
     public boolean isDataValid(){
-        if(nAmountxx < 0){
-            message = "Invalid remittance amount.";
+
+        if(nAmountxx <= 0){
+            message = "Remittance amount must be greater than zero";
             return false;
         }
 
@@ -104,7 +105,7 @@ public class Remittance {
             case "1":
             case "2":
                 if(sCompnyNm.trim().isEmpty()){
-                    message = "Please select branch.";
+                    message = "Please select account.";
                     return false;
                 } else if(sBankAcct.trim().isEmpty()){
                     message = "Please select bank or payment partners for remittance.";

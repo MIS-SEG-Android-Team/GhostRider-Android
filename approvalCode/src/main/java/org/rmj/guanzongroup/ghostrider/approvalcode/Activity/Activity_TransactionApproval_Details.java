@@ -1,6 +1,7 @@
 package org.rmj.guanzongroup.ghostrider.approvalcode.Activity;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.MenuItem;
@@ -16,12 +17,11 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 import org.rmj.g3appdriver.GCircle.room.Entities.ECASRequests;
+import org.rmj.g3appdriver.etc.FileViewer.Activity.Activity_FileViewer;
 import org.rmj.g3appdriver.etc.LoadDialog;
 import org.rmj.g3appdriver.etc.MessageBox;
 import org.rmj.guanzongroup.ghostrider.approvalcode.R;
 import org.rmj.guanzongroup.ghostrider.approvalcode.ViewModel.VMApprovalSelection;
-
-import java.util.Objects;
 
 public class Activity_TransactionApproval_Details extends AppCompatActivity {
 
@@ -32,7 +32,7 @@ public class Activity_TransactionApproval_Details extends AppCompatActivity {
     private MessageBox loMessage;
     private VMApprovalSelection mViewModel;
 
-    private MaterialTextView mtv_transactno, mtv_dtransact, mtv_status, mtv_sourceno, mtv_recipient, mtv_industry, mtv_source, mtv_remarks;
+    private MaterialTextView mtv_transactno, mtv_dtransact, mtv_status, mtv_sourceno, mtv_recipient, mtv_industry, mtv_source, mtv_remarks, btn_view_attachment;
     private MaterialToolbar toolbar;
     private MaterialButton btn_disapprove, btn_approve;
 
@@ -85,6 +85,7 @@ public class Activity_TransactionApproval_Details extends AppCompatActivity {
         mtv_industry = findViewById(R.id.mtv_industry);
         mtv_source = findViewById(R.id.mtv_source);
         mtv_remarks = findViewById(R.id.mtv_remarks);
+        btn_view_attachment = findViewById(R.id.btn_view_attachment);
 
         btn_disapprove = findViewById(R.id.btn_disapprove);
         btn_approve = findViewById(R.id.btn_approve);
@@ -186,17 +187,35 @@ public class Activity_TransactionApproval_Details extends AppCompatActivity {
                     }
                 });
 
+                btn_view_attachment.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+
+                        Intent loIntent = new Intent(Activity_TransactionApproval_Details.this, Activity_FileViewer.class);
+                        loIntent.putExtra("sSourceCd", ecasRequests.getsSourceCD());
+                        loIntent.putExtra("sSourceNo", ecasRequests.getsSourceNo());
+
+                        startActivity(loIntent);
+
+                    }
+                });
+
             }
         });
     }
 
     private void ApproveRequest(String fsAuthType, String fsTransNox, String fscTranStat){
 
-        InitMessage(3, "Are you sure you want to approve this request?", new onMessageButton() {
+        String lsMessage = "Are you sure you want to approve this request?";
+        if (fscTranStat.equalsIgnoreCase("3")){
+            lsMessage = "Are you sure you want to disapprove this request?";
+        }
+
+        InitMessage(3, lsMessage, new onMessageButton() {
             @Override
             public void onPositive() {
 
-                mViewModel.updateCASRequest(fsAuthType, fsTransNox, fscTranStat, new VMApprovalSelection.OnApproval() {
+                mViewModel.updateCASRequest(fsAuthType, fsTransNox, fscTranStat, new VMApprovalSelection.OnTransaction() {
                     @Override
                     public void OnLoad(String fsTitle, String fsMessage) {
                         loDialog.initDialog(fsTitle, fsMessage, false);
@@ -207,11 +226,9 @@ public class Activity_TransactionApproval_Details extends AppCompatActivity {
                     public void OnSuccess() {
                         loDialog.dismiss();
 
-                        String lsMessage = "";
+                        String lsMessage = "Request has been approved!";
                         if (fscTranStat.equals("3")){
                             lsMessage = "Request has been disapproved!";
-                        }else if (fscTranStat.equals("1")) {
-                            lsMessage = "Request has been approved!";
                         }
 
                         InitMessage(1, lsMessage, new onMessageButton() {
@@ -247,9 +264,7 @@ public class Activity_TransactionApproval_Details extends AppCompatActivity {
             }
 
             @Override
-            public void onNegative() {
-
-            }
+            public void onNegative() {}
         });
     }
 

@@ -1,19 +1,27 @@
 package org.rmj.guanzongroup.ghostrider.approvalcode.Fragment;
 
+import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.Log;
+import android.text.method.TransformationMethod;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.PopupMenu;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Observer;
@@ -21,25 +29,25 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.datepicker.MaterialPickerOnPositiveButtonClickListener;
-import com.google.android.material.datepicker.RangeDateSelector;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textview.MaterialTextView;
 
 import org.rmj.g3appdriver.GCircle.room.Entities.ECASRequests;
+import org.rmj.g3appdriver.etc.FileViewer.Activity.Activity_FileViewer;
+import org.rmj.g3appdriver.etc.MessageBox;
 import org.rmj.guanzongroup.ghostrider.approvalcode.Activity.Activity_TransactionApproval_Details;
 import org.rmj.guanzongroup.ghostrider.approvalcode.Etc.Adapter_Transaction_History;
 import org.rmj.guanzongroup.ghostrider.approvalcode.R;
 import org.rmj.guanzongroup.ghostrider.approvalcode.ViewModel.VMApprovalSelection;
 
 import java.text.SimpleDateFormat;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 
 public class Fragment_Transaction_History extends Fragment {
@@ -47,6 +55,9 @@ public class Fragment_Transaction_History extends Fragment {
     private VMApprovalSelection mViewModel;
     private Adapter_Transaction_History loAdapter;
 
+    private double lnAmtFilter = 0.00;
+
+    private ConstraintLayout layout_no_data;
     private TextInputEditText tie_search;
     private ImageButton ib_filter;
     private RecyclerView rcv_list;
@@ -54,6 +65,10 @@ public class Fragment_Transaction_History extends Fragment {
     private String lsArgType;
     private String lsArgCode;
     private String lsArgSource;
+
+    private interface OnDialog{
+        void OnSubmit(String fsEntry);
+    }
 
     @Nullable
     @Override
@@ -64,15 +79,12 @@ public class Fragment_Transaction_History extends Fragment {
 
         mViewModel = new ViewModelProvider(this).get(VMApprovalSelection.class);
 
+        layout_no_data = v.findViewById(R.id.layout_no_data);
         tie_search = v.findViewById(R.id.tie_search);
         ib_filter = v.findViewById(R.id.ib_filter);
         rcv_list = v.findViewById(R.id.rcv_list);
 
-        if (lsArgType.equals("3")){
-            ImportTransactionRequests();
-        }else {
-            InitTransactionRequests(GetLastMonth(), GetDateToday());
-        }
+        ImportTransactionRequests();
         InitListener();
 
         return v;
@@ -94,12 +106,12 @@ public class Fragment_Transaction_History extends Fragment {
 
     private void ImportTransactionRequests(){
 
-        mViewModel.importCASRequests(lsArgCode, new VMApprovalSelection.onDownload() {
+        mViewModel.importCASRequests(lsArgCode, lsArgType.equals("4"),  new VMApprovalSelection.onDownload() {
             @Override
             public void onFinished(String message) {
 
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
-                InitTransactionRequests(GetLastMonth(), GetDateToday());
+                InitTransactionRequests(0);
             }
         });
     }
@@ -113,6 +125,7 @@ public class Fragment_Transaction_History extends Fragment {
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (loAdapter == null) return;
                 InitFilter(s.toString());
             }
 
@@ -124,44 +137,132 @@ public class Fragment_Transaction_History extends Fragment {
         ib_filter.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                MaterialDatePicker.Builder<Pair<Long, Long>> loBuilder = MaterialDatePicker.Builder.dateRangePicker();
-                loBuilder.setTitleText("Select Date Range");
 
-                MaterialDatePicker<Pair<Long, Long>> loPicker = loBuilder.build();
-                loPicker.addOnPositiveButtonClickListener(new MaterialPickerOnPositiveButtonClickListener<Pair<Long, Long>>() {
+                //initialize pop up object, menu object holder
+                PopupMenu loMenu = new PopupMenu(requireActivity(), v);
+                loMenu.getMenuInflater().inflate(org.rmj.g3appdriver.R.menu.menu_cas_approval, loMenu.getMenu());
+                loMenu.show();
+
+                loMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
                     @Override
-                    public void onPositiveButtonClick(Pair<Long, Long> selection) {
-                        Long startRange = selection.first;
-                        Long endRange = selection.second;
+                    public boolean onMenuItemClick(MenuItem menuItem) {
 
-                        InitTransactionRequests(GetDateFormat(startRange), GetDateFormat(endRange));
+                        if (menuItem.getItemId() == org.rmj.g3appdriver.R.id.action_download){
+
+                            ImportTransactionRequests();
+                            
+                        }  else if (menuItem.getItemId() == org.rmj.g3appdriver.R.id.action_amount_all) {
+
+                            InitTransactionRequests(0);
+
+                        } else if (menuItem.getItemId() == org.rmj.g3appdriver.R.id.action_amount_below) {
+
+                            ShowDialogEntry("List of Approvals BELOW", "Filter", "Please enter amount", InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_CLASS_NUMBER, new OnDialog() {
+                                @Override
+                                public void OnSubmit(String fsEntry) {
+                                    lnAmtFilter = Double.parseDouble(fsEntry);
+                                    InitTransactionRequests(1);
+                                }
+                            });
+                            
+                        } else if (menuItem.getItemId() == org.rmj.g3appdriver.R.id.action_amount_above) {
+
+                            ShowDialogEntry("List of Approvals ABOVE", "Filter", "Please enter amount", InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_CLASS_NUMBER, new OnDialog() {
+                                @Override
+                                public void OnSubmit(String fsEntry) {
+                                    lnAmtFilter = Double.parseDouble(fsEntry);
+                                    InitTransactionRequests(2);
+                                }
+                            });
+
+                        } else if (menuItem.getItemId() == org.rmj.g3appdriver.R.id.action_amount_exact) {
+
+                            ShowDialogEntry("List of Approvals EXACT", "Filter", "Please enter amount", InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_CLASS_NUMBER, new OnDialog() {
+                                @Override
+                                public void OnSubmit(String fsEntry) {
+                                    lnAmtFilter = Double.parseDouble(fsEntry);
+                                    InitTransactionRequests(3);
+                                }
+                            });
+
+                        }
+                        return false;
                     }
                 });
-                loPicker.show(getParentFragmentManager(), "DATE_RANGE_PICKER");
             }
         });
     }
 
-    private void InitTransactionRequests(String lsStartDt, String lsEndDt){
+    private void InitTransactionRequests(int fnFilter){
 
         if (lsArgType.equals("3")){
 
-            mViewModel.getCASRequests(lsArgCode, lsStartDt, lsEndDt).observe(getViewLifecycleOwner(), new Observer<List<ECASRequests>>() {
+            mViewModel.getCASRequests(lsArgCode).observe(getViewLifecycleOwner(), new Observer<List<ECASRequests>>() {
                 @Override
                 public void onChanged(List<ECASRequests> ecasRequests) {
-                    if (ecasRequests != null){
-                        InitAdapter(ecasRequests);
+
+                    if (ecasRequests == null || ecasRequests.size() < 1){
+                        layout_no_data.setVisibility(View.VISIBLE);
+                        rcv_list.setVisibility(View.GONE);
+                        return;
                     }
+                    layout_no_data.setVisibility(View.GONE);
+                    rcv_list.setVisibility(View.VISIBLE);
+
+                    List<ECASRequests> laRequests = new ArrayList<>();
+                    for (ECASRequests loRqst : ecasRequests){
+
+                        switch (fnFilter){
+                            case 0:
+                                laRequests.add(loRqst);
+                                break;
+                            case 1:
+                                if (Double.parseDouble(loRqst.getnTotal().replace(",", "")) <= lnAmtFilter) laRequests.add(loRqst);
+                                break;
+                            case 2:
+                                if (Double.parseDouble(loRqst.getnTotal().replace(",", "")) >= lnAmtFilter) laRequests.add(loRqst);
+                                break;
+                            case 3:
+                                if (Double.parseDouble(loRqst.getnTotal().replace(",", "")) == lnAmtFilter) laRequests.add(loRqst);
+                                break;
+                        }
+                    }
+                    InitAdapter(laRequests);
                 }
             });
-        }else if (lsArgType.equals("4")){
+        } else if (lsArgType.equals("4")){
 
-            mViewModel.GetCASHistory(lsArgCode, lsStartDt, lsEndDt).observe(getViewLifecycleOwner(), new Observer<List<ECASRequests>>() {
+            mViewModel.GetCASHistory(lsArgCode).observe(getViewLifecycleOwner(), new Observer<List<ECASRequests>>() {
                 @Override
                 public void onChanged(List<ECASRequests> ecasRequests) {
-                    if (ecasRequests != null){
-                        InitAdapter(ecasRequests);
+
+                    if (ecasRequests == null || ecasRequests.size() < 1){
+                        layout_no_data.setVisibility(View.VISIBLE);
+                        rcv_list.setVisibility(View.GONE);
+                        return;
                     }
+                    layout_no_data.setVisibility(View.GONE);
+                    rcv_list.setVisibility(View.VISIBLE);
+
+                    List<ECASRequests> laRequests = new ArrayList<>();
+                    for (ECASRequests loRqst : ecasRequests){
+
+                        switch (fnFilter){
+                            case 0:
+                                laRequests.add(loRqst);
+                                break;
+                            case 1:
+                                if (Double.parseDouble(loRqst.getnTotal().replace(",", "")) <= lnAmtFilter) laRequests.add(loRqst);
+                                break;
+                            case 2:
+                                if (Double.parseDouble(loRqst.getnTotal().replace(",", "")) >= lnAmtFilter) laRequests.add(loRqst);
+                                break;
+                            case 3:
+                                if (Double.parseDouble(loRqst.getnTotal().replace(",", "")) == lnAmtFilter) laRequests.add(loRqst);
+                                break;
+                        }
+                    }
+                    InitAdapter(ecasRequests);
                 }
             });
         }
@@ -169,7 +270,7 @@ public class Fragment_Transaction_History extends Fragment {
 
     private void InitAdapter(List<ECASRequests> faRequests){
 
-        loAdapter = new Adapter_Transaction_History(faRequests, new Adapter_Transaction_History.OnItemClick() {
+        loAdapter = new Adapter_Transaction_History(requireActivity().getApplication(), faRequests, new Adapter_Transaction_History.OnItemClick() {
             @Override
             public void OnClick(ECASRequests loRequest) {
                 Intent loIntent = new Intent(requireContext(), Activity_TransactionApproval_Details.class);
@@ -194,33 +295,54 @@ public class Fragment_Transaction_History extends Fragment {
     private void InitFilter(String fsFilter){
         try{
             String query = fsFilter.toString();
-
             loAdapter.GetFilter().filter(query);
-            loAdapter.notifyDataSetChanged();
         } catch (Exception e){
             e.printStackTrace();
         }
     }
 
-    private String GetLastMonth(){
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
-            return LocalDateTime.now().minusMonths(1).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        }else {
-            Calendar today = Calendar.getInstance();
-            today.add(Calendar.MONTH, -1);
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(today.getTime());
+    private void ShowDialogEntry(String fsTitle, String fsBtn, String fsHint, int fnType, OnDialog foCallback){
+
+        AlertDialog.Builder poBuilder = new AlertDialog.Builder(requireActivity());
+        View view = LayoutInflater.from(requireActivity()).inflate(org.rmj.g3appdriver.R.layout.layout_single_field, null);
+
+        poBuilder.setCancelable(false)
+                .setView(view);
+
+        AlertDialog poDialog = poBuilder.create();
+        poDialog.setCancelable(true);
+
+        MaterialTextView lblTitle = view.findViewById(org.rmj.g3appdriver.R.id.mtv_title);
+        lblTitle.setText(fsTitle);
+
+        TextInputEditText tie_filter = view.findViewById(org.rmj.g3appdriver.R.id.tie_filter);
+        tie_filter.setHint(fsHint);
+        tie_filter.setInputType(fnType);
+
+        MaterialButton btm_submit = view.findViewById(org.rmj.g3appdriver.R.id.btn_submit);
+        btm_submit.setText(fsBtn);
+
+        btm_submit.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+
+                if (tie_filter.getText() == null || tie_filter.getText().toString().isEmpty()){
+                    Toast.makeText(requireActivity(), "Field is empty!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                foCallback.OnSubmit(tie_filter.getText().toString());
+                if(poDialog.isShowing()){
+                    poDialog.dismiss();
+                }
+            }
+        });
+
+        if (!poDialog.isShowing()){
+            poDialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            poDialog.getWindow().getAttributes().windowAnimations = org.rmj.g3appdriver.R.style.PopupAnimation;
+            poDialog.show();
         }
     }
 
-    private String GetDateToday(){
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
-            return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        }else {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(Calendar.getInstance().getTime());
-        }
-    }
-
-    private String GetDateFormat(Long fsDate){
-        return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(fsDate);
-    }
 }

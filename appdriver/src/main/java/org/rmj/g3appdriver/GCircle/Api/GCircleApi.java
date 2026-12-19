@@ -14,6 +14,7 @@ public class GCircleApi extends WebApi {
     private static final String URL_FORGOT_PASSWORD = "security/forgotpswd.php";
     private static final String URL_CHANGE_PASSWORD = "security/acctupdate.php";
     private static final String DEACTIVATE_ACCOUNT = "security/account_deactivate.php";
+    private static final String URL_SEND_VERIFICATION = "security/send_verification_code.php";
     private static final String URL_KNOX = "samsung/knox.php";
     private static final String IMPORT_BRANCH_PERFORMANCE = "integsys/bullseye/import_mc_branch_performance.php";
     private static final String IMPORT_AREA_PERFORMANCE = "integsys/bullseye/import_mc_area_performance.php";
@@ -36,6 +37,9 @@ public class GCircleApi extends WebApi {
     private static final String URL_IMPORT_RAFFLE_BASIS = "promo/param/download_raffle_entry_basis_all.php";
     private static final String URL_REQUEST_ONLINE_APPLICATIONS = "integsys/gocas/gocas_request_status.php";
     private static final String URL_IMPORT_ONLINE_APPLICATIONS = "integsys/gocas/gocas_request_application.php";
+    private static final String URL_IMPORT_MC_SERIALS = "integsys/param/download_mc_serial.php";
+    private static final String URL_IMPORT_MC_CONTRACT = "integsys/param/download_mc_contract.php";
+    private static final String URL_SUBMIT_MC_CONTRACT = "integsys/param/submit_mc_contract.php";
 
     private static final String URL_SUBMIT_CASHCOUNT = "integsys/cashcount/submit_cash_count.php";
     private static final String URL_QUICK_SEARCH = "integsys/paramqry/cash_count_rqst_officer.php";
@@ -49,8 +53,10 @@ public class GCircleApi extends WebApi {
     private static final String URL_CAS_REQUESTS = "integsys/param/download_approval_requests.php";
     private static final String URL_CAS_MATRIX = "integsys/param/verify_user_approval_matrix.php";
     private static final String URL_CAS_APPROVAL = "integsys/param/update_request_approval.php";
+    private static final String URL_SAVE_CAS_ATTACHMENT = "integsys/param/download_cas_attachments.php";
 
     private static final String URL_SAVE_APPROVAL = "integsys/codeapproval/save_approval.php";
+
     private static final String URL_LOAD_APPLICATION_APPROVAL = "integsys/codeapproval/code_load.php";
     private static final String URL_APPLICATION_APPROVE = "integsys/codeapproval/code_decide.php";
     private static final String URL_DOWNLOAD_DCP = "integsys/dcp/dcp_download.php";
@@ -101,6 +107,7 @@ public class GCircleApi extends WebApi {
     private static final String REQUEST_USER_ACCESS = "security/request_android_object.php";
 
     private static final String URL_SUBMIT_APP_VERSION = "security/updateUserAppVersion.php";
+    private static final String URL_CHECK_APP_VERSION = "security/app_date_checker.php";
     private static final String URL_VERSION_LOG = "query/get_version_info.php";
     private static final String URL_CHECK_UPDATE = "query/check_update.php";
 
@@ -120,6 +127,13 @@ public class GCircleApi extends WebApi {
     private static final String GET_SSDD_MASTER = "gcircle/ssdd/download_evaluations_master.php";
     private static final String GET_SSDD_DETAILS = "gcircle/ssdd/download_evaluations_detail.php";
     private static final String GET_SSDD_IMAGE_CATEGORY = "gcircle/ssdd/download_evaluations_image.php";
+
+    private static final String GET_CHECKLIST = "gcircle/branchmonitoring/download_checklist.php";
+    private static final String GET_BRANCH_VISIT_MASTER = "gcircle/branchmonitoring/download_branch_visit_master.php";
+    private static final String GET_BRANCH_VISIT_DETAIL = "gcircle/branchmonitoring/download_branch_visit_detail.php";
+    private static final String GET_BRANCH_VISIT_SELFIE = "gcircle/branchmonitoring/download_branch_visit_image.php";
+    private static final String SUBMIT_BRANCH_VISIT = "gcircle/branchmonitoring/submit_branch_visit.php";
+    private static final String SUBMIT_BRANCH_VISIT_SELFIE = "gcircle/branchmonitoring/submit_branch_visit_selfie.php";
 
     private static final String URL_SUBMIT_INQUIRY = "gcircle/ganado/submit_inquiry.php";
     private static final String URL_DOWNLOAD_INQUIRIES = "gcircle/ganado/import_inquiries.php";
@@ -169,6 +183,15 @@ public class GCircleApi extends WebApi {
         }
         Log.d(TAG, "Initialize api:" + LIVE + DEACTIVATE_ACCOUNT);
         return LIVE + DEACTIVATE_ACCOUNT;
+    }
+
+    public String getUrlSendVerification() {
+        if(isUnitTest()){
+            Log.d(TAG, "Initialize api:" + LOCAL + URL_SEND_VERIFICATION);
+            return LOCAL + URL_SEND_VERIFICATION;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + URL_SEND_VERIFICATION);
+        return LIVE + URL_SEND_VERIFICATION;
     }
 
     public String getUrlKnox() {
@@ -369,6 +392,33 @@ public class GCircleApi extends WebApi {
         return LIVE + URL_IMPORT_ONLINE_APPLICATIONS;
     }
 
+    public String getUrlImportMcSerials() {
+        if(isUnitTest()){
+            Log.d(TAG, "Initialize api:" + LOCAL + URL_IMPORT_MC_SERIALS);
+            return LOCAL + URL_IMPORT_MC_SERIALS;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + URL_IMPORT_MC_SERIALS);
+        return LIVE + URL_IMPORT_MC_SERIALS;
+    }
+
+    public String getUrlImportMContract() {
+        if(isUnitTest()){
+            Log.d(TAG, "Initialize api:" + LOCAL + URL_IMPORT_MC_CONTRACT);
+            return LOCAL + URL_IMPORT_MC_CONTRACT;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + URL_IMPORT_MC_CONTRACT);
+        return LIVE + URL_IMPORT_MC_CONTRACT;
+    }
+
+    public String getUrlSubmitMContract() {
+        if(isUnitTest()){
+            Log.d(TAG, "Initialize api:" + LOCAL + URL_SUBMIT_MC_CONTRACT);
+            return LOCAL + URL_SUBMIT_MC_CONTRACT;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + URL_SUBMIT_MC_CONTRACT);
+        return LIVE + URL_SUBMIT_MC_CONTRACT;
+    }
+
     public String getUrlSubmitCashcount() {
         if(isUnitTest()){
             Log.d(TAG, "Initialize api:" + LOCAL + URL_SUBMIT_CASHCOUNT);
@@ -439,6 +489,15 @@ public class GCircleApi extends WebApi {
         }
         Log.d(TAG, "Initialize api:" + LIVE + URL_SAVE_APPROVAL);
         return LIVE + URL_SAVE_APPROVAL;
+    }
+
+    public String getUrlSaveCASAttachments() {
+        if(isUnitTest()){
+            Log.d(TAG, "Initialize api:" + LOCAL + URL_SAVE_CAS_ATTACHMENT);
+            return LOCAL + URL_SAVE_CAS_ATTACHMENT;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + URL_SAVE_CAS_ATTACHMENT);
+        return LIVE + URL_SAVE_CAS_ATTACHMENT;
     }
 
     public String getUrlLoadApplicationApproval() {
@@ -836,6 +895,15 @@ public class GCircleApi extends WebApi {
         return LIVE + URL_SUBMIT_APP_VERSION;
     }
 
+    public String getUrlCheckAppVersion() {
+        if(isUnitTest()) {
+            Log.d(TAG, "Initialize api:" + LOCAL + URL_CHECK_APP_VERSION);
+            return LOCAL + URL_CHECK_APP_VERSION;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + URL_CHECK_APP_VERSION);
+        return LIVE + URL_CHECK_APP_VERSION;
+    }
+
     public String getUrlVersionLog() {
         if(isUnitTest()) {
             Log.d(TAG, "Initialize api:" + LOCAL + URL_VERSION_LOG);
@@ -1095,6 +1163,61 @@ public class GCircleApi extends WebApi {
         }
         Log.d(TAG, "Initialize api:" + LIVE + UPDATE_SSDD_TRANSACTION);
         return LIVE + UPDATE_SSDD_TRANSACTION;
+    }
+
+
+    public String getUrlBranchChecklist(){
+        if(isUnitTest()) {
+            Log.d(TAG, "Initialize api:" + LOCAL + GET_CHECKLIST);
+            return LOCAL + GET_CHECKLIST;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + GET_CHECKLIST);
+        return LIVE + GET_CHECKLIST;
+    }
+
+    public String getUrlBranchVisitMaster(){
+        if(isUnitTest()) {
+            Log.d(TAG, "Initialize api:" + LOCAL + GET_BRANCH_VISIT_MASTER);
+            return LOCAL + GET_BRANCH_VISIT_MASTER;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + GET_BRANCH_VISIT_MASTER);
+        return LIVE + GET_BRANCH_VISIT_MASTER;
+    }
+
+    public String getUrlBranchVisitDetail(){
+        if(isUnitTest()) {
+            Log.d(TAG, "Initialize api:" + LOCAL + GET_BRANCH_VISIT_DETAIL);
+            return LOCAL + GET_BRANCH_VISIT_DETAIL;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + GET_BRANCH_VISIT_DETAIL);
+        return LIVE + GET_BRANCH_VISIT_DETAIL;
+    }
+
+    public String getUrlBranchVisitSelfie(){
+        if(isUnitTest()) {
+            Log.d(TAG, "Initialize api:" + LOCAL + GET_BRANCH_VISIT_SELFIE);
+            return LOCAL + GET_BRANCH_VISIT_SELFIE;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + GET_BRANCH_VISIT_SELFIE);
+        return LIVE + GET_BRANCH_VISIT_SELFIE;
+    }
+
+    public String getUrlSubmitBranchVisit(){
+        if(isUnitTest()) {
+            Log.d(TAG, "Initialize api:" + LOCAL + SUBMIT_BRANCH_VISIT);
+            return LOCAL + SUBMIT_BRANCH_VISIT;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + SUBMIT_BRANCH_VISIT);
+        return LIVE + SUBMIT_BRANCH_VISIT;
+    }
+
+    public String getUrlSubmitBranchVisitSelfie(){
+        if(isUnitTest()) {
+            Log.d(TAG, "Initialize api:" + LOCAL + SUBMIT_BRANCH_VISIT_SELFIE);
+            return LOCAL + SUBMIT_BRANCH_VISIT_SELFIE;
+        }
+        Log.d(TAG, "Initialize api:" + LIVE + SUBMIT_BRANCH_VISIT_SELFIE);
+        return LIVE + SUBMIT_BRANCH_VISIT_SELFIE;
     }
 
 }

@@ -61,6 +61,9 @@ public interface DLRDcp {
     @Query("SELECT * FROM LR_DCP_Collection_Detail WHERE sTransNox =:TransNox AND cSendStat <> '1'")
     List<EDCPCollectionDetail> GetCollectionDetailForPosting(String TransNox);
 
+    @Query("SELECT * FROM LR_DCP_Collection_Master WHERE cSendStat = '1' AND cTranStat = '2' AND (dSendDate IS NOT NULL AND dSendDate <> '')")
+    List<EDCPCollectionMaster> GetPostedCollectionMaster();
+
     @Query("SELECT * FROM Image_Information WHERE sSourceNo =:TransNox AND sDtlSrcNo=:AccntNo")
     EImageInfo GetDcpImageForPosting(String TransNox, String AccntNo);
 
@@ -78,13 +81,18 @@ public interface DLRDcp {
 
     @Query("SELECT SUM(nTranTotl) FROM LR_DCP_Collection_Detail " +
             "WHERE sTransNox =:fsVal " +
-            "AND sCheckNox == '' AND sCheckDte == '' AND sCheckAct == ''")
+            "AND cPaymForm = '0'")
     double GetCollectedCashPayments(String fsVal);
 
     @Query("SELECT SUM(nTranTotl) FROM LR_DCP_Collection_Detail " +
             "WHERE sTransNox =:fsVal " +
-            "AND sCheckNox <> '' AND sCheckDte <> '' AND sCheckAct <> ''")
+            "AND cPaymForm = '1'")
     double GetCollectedCheckPayments(String fsVal);
+
+    @Query("SELECT SUM(nTranTotl) FROM LR_DCP_Collection_Detail " +
+            "WHERE sTransNox =:fsVal " +
+            "AND cPaymForm = '7'")
+    double GetCollectedEPayments(String fsVal);
 
     @Query("SELECT * FROM LR_DCP_Remittance WHERE sTransNox =:fsVal")
     List<EDCP_Remittance> GetCollectionRemittance(String fsVal);
@@ -102,6 +110,11 @@ public interface DLRDcp {
             "AND cPaymForm ='1'")
     double GetCheckRemittedCollection(String fsVal);
 
+    @Query("SELECT SUM(nAmountxx) FROM LR_DCP_Remittance " +
+            "WHERE sTransNox =:fsVal " +
+            "AND cPaymForm ='7'")
+    double GetEPaymentRemittedCollection(String fsVal);
+
     @Query("SELECT * FROM LR_DCP_Collection_Master WHERE cSendStat IS NULL")
     LiveData<EDCPCollectionMaster> GetColletionMasterForRemittance();
 
@@ -113,4 +126,13 @@ public interface DLRDcp {
 
     @Query("DELETE FROM LR_DCP_Remittance")
     void ClearDCPRemittance();
+
+    @Query("DELETE FROM LR_DCP_Collection_Master WHERE sTransNox = :fsTransnox")
+    void ClearPostedMasterTransaction(String fsTransnox);
+
+    @Query("DELETE FROM LR_DCP_Collection_Detail WHERE sTransNox = :fsTransnox")
+    void ClearPostedDetailTransaction(String fsTransnox);
+
+    @Query("DELETE FROM LR_DCP_Remittance WHERE sTransNox = :fsTransnox")
+    void ClearPostedRemittanceTransaction(String fsTransnox);
 }

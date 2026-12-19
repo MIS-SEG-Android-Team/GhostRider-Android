@@ -10,6 +10,8 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 
+import com.bumptech.glide.Glide;
+
 import org.rmj.g3appdriver.GCircle.Account.EmployeeSession;
 import org.rmj.g3appdriver.GCircle.Apps.SSDD.SSDDEvaluation;
 import org.rmj.g3appdriver.GCircle.room.Entities.EImageInfo;
@@ -77,9 +79,9 @@ public class VMSSDEvaluation extends AndroidViewModel {
     @SuppressLint("SimpleDateFormat")
     public String GetDateToday(){
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
-            return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            return LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         }else {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(Calendar.getInstance().getTime());
+            return new SimpleDateFormat("yyyy-MM-dd").format(Calendar.getInstance().getTime());
         }
     }
 
@@ -89,7 +91,7 @@ public class VMSSDEvaluation extends AndroidViewModel {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
             LocalDate loDtoday = LocalDate.now();
 
-            String lsdEvaluated = LocalDateTime.parse(fsdEvaluated, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+            String lsdEvaluated = LocalDate.parse(fsdEvaluated, DateTimeFormatter.ofPattern("yyyy-MM-dd")).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
             LocalDate loDate = LocalDate.parse(lsdEvaluated, DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
             return loDtoday.isAfter(loDate);
@@ -98,7 +100,7 @@ public class VMSSDEvaluation extends AndroidViewModel {
 
             Date loDtoday = Calendar.getInstance().getTime();
 
-            String lsdEvaluated = new SimpleDateFormat("yyyy-MM-dd").format("yyyy-MM-dd HH:mm:ss");
+            String lsdEvaluated = new SimpleDateFormat("yyyy-MM-dd").format("yyyy-MM-dd");
             Date loDate = new SimpleDateFormat("yyyy-MM-dd").parse(lsdEvaluated);
 
             return loDtoday.after(loDate);
@@ -134,8 +136,8 @@ public class VMSSDEvaluation extends AndroidViewModel {
         return loEvaluation.GetCategoryImages(fsTransNox, fsCategory);
     }
 
-    public LiveData<List<EImageInfo>> GetTransactionImagesForUpload(String fsSourceNo){
-        return loEvaluation.GetTransactionImagesForUpload(fsSourceNo);
+    public LiveData<List<EImageInfo>> GetTransactionImagesForUpload(String fsSourceNo, String fsSourceCD){
+        return loEvaluation.GetTransactionImagesForUpload(fsSourceNo, fsSourceCD);
     }
 
     public ESSDDCategories GetCategory(String fsCategory){
@@ -264,7 +266,10 @@ public class VMSSDEvaluation extends AndroidViewModel {
                 }
 
                 //download previous transactions
-                if (!loEvaluation.DownloadMasterList(fsDeptIDxx, fsDfrom, fsDto)){
+                if (!loEvaluation.DownloadCategories()){
+                    fsMessage = loEvaluation.GetMessage();
+                    return false;
+                }else if (!loEvaluation.DownloadMasterList(fsDeptIDxx, fsDfrom, fsDto)){
                     fsMessage= loEvaluation.GetMessage();
                     return false;
                 }
@@ -368,7 +373,17 @@ public class VMSSDEvaluation extends AndroidViewModel {
                 }
 
                 EImageInfo loImage = (EImageInfo) args;
-                if (loEvaluation.DownloadImageFile(loImage)){
+
+                String lsDir = loContext.getExternalFilesDir(null).getAbsolutePath() + "/" + "SSDDEvaluation/" + loImage.getSourceNo() + "/" + loImage.getFileCode() + "/";
+                if (!loFile.IsFileExist(lsDir)){
+
+                    if (!loFile.CreateDirectory(lsDir)){
+                        fsMessage = "Unable to create directory";
+                        return false;
+                    }
+                }
+
+                if (loEvaluation.DownloadImageFile(loImage.getTransNox())){
                     return true;
                 }
                 fsMessage = loEvaluation.GetMessage();
@@ -491,7 +506,7 @@ public class VMSSDEvaluation extends AndroidViewModel {
             public Object DoInBackground(Object args) {
 
                 //do not allow more than 2 images per category
-                if (loEvaluation.CountImagePerCategory(fsRefernox, foCategories.sCategryID) >= 2){
+                if (loEvaluation.CountImagePerCategory(fsRefernox, foCategories.sCategryID, "SSDD") >= 2){
                     fsMessage = "Only 2 images per category is allowed for evaluation";
                     return false;
                 }
@@ -505,7 +520,7 @@ public class VMSSDEvaluation extends AndroidViewModel {
                 //return image result
                 lsResult[0]= loImage.getFilePath(); //image path
                 lsResult[1]= loImage.getFileName(); //image filename
-                lsResult[2]= foCategories.sCategryID; //image filename
+                lsResult[2]= foCategories.sCategryID; //file code
 
                 String lsCompx = android.os.Build.MANUFACTURER.toLowerCase();
                 LocationRetriever.iLocationRetriever location;

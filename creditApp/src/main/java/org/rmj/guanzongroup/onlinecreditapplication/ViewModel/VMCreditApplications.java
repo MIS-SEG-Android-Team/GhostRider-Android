@@ -9,6 +9,8 @@ import androidx.lifecycle.LiveData;
 import org.rmj.g3appdriver.GCircle.Apps.CreditApp.CreditOnlineApplication;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DCreditApplication;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DEmployeeInfo;
+import org.rmj.g3appdriver.GCircle.room.Entities.EBranchInfo;
+import org.rmj.g3appdriver.GCircle.room.Entities.ECreditApplication;
 import org.rmj.g3appdriver.utils.ConnectionUtil;
 import org.rmj.g3appdriver.utils.Task.OnDoBackgroundTaskListener;
 import org.rmj.g3appdriver.utils.Task.OnTaskExecuteListener;
@@ -49,6 +51,10 @@ public class VMCreditApplications extends AndroidViewModel {
         return poApp.GetCreditApplications();
     }
 
+    public ECreditApplication GetApplication(String fsTransNox){
+        return poApp.GetApplication(fsTransNox);
+    }
+
     public void ImportApplications(OnImportApplicationsListener listener){
         TaskExecutor.Execute(null, new OnTaskExecuteListener() {
             @Override
@@ -81,8 +87,6 @@ public class VMCreditApplications extends AndroidViewModel {
             }
         });
     }
-
-//
 
     public void ResendApplication(String ars, OnResendApplicationListener listener){
 

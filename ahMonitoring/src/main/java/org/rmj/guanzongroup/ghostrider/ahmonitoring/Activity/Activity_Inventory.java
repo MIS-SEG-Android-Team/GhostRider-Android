@@ -135,7 +135,13 @@ public class Activity_Inventory extends AppCompatActivity {
                             poMessage.setMessage("Inventory has been save. Successfully.");
                             poMessage.setPositiveButton("Okay", (view, dialog) -> {
                                 dialog.dismiss();
-                                finish();
+
+                                //open branch visit checklist for selfie and evaluation
+                                Intent loIntent = new Intent(Activity_Inventory.this, Activity_Branch_Visit_Checklist.class);
+                                loIntent.putExtra("type", "0");
+                                loIntent.putExtra("branch", branchCd);
+
+                                startActivity(loIntent);
                             });
                             poMessage.show();
                         }

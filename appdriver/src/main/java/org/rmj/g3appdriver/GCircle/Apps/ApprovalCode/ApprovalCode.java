@@ -17,6 +17,7 @@ import static org.rmj.g3appdriver.dev.Api.ApiResult.getErrorMessage;
 import static org.rmj.g3appdriver.etc.AppConstants.getLocalMessage;
 
 import android.app.Application;
+import android.os.Environment;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
@@ -29,10 +30,13 @@ import org.rmj.g3appdriver.GCircle.Account.EmployeeMaster;
 import org.rmj.g3appdriver.GCircle.Api.GCircleApi;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DCASApprovalCode;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DCASRequests;
+import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DImageInfo;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DSCARqstEmp;
 import org.rmj.g3appdriver.GCircle.room.Entities.ECASApprovalCode;
 import org.rmj.g3appdriver.GCircle.room.Entities.ECASRequests;
+import org.rmj.g3appdriver.GCircle.room.Entities.EImageInfo;
 import org.rmj.g3appdriver.GCircle.room.Entities.ESCARqstEmp;
+import org.rmj.g3appdriver.GCircle.room.Repositories.RImageInfo;
 import org.rmj.g3appdriver.dev.Api.WebClient;
 import org.rmj.g3appdriver.GCircle.room.DataAccessObject.DApprovalCode;
 import org.rmj.g3appdriver.GCircle.room.Entities.ECodeApproval;
@@ -46,6 +50,7 @@ import org.rmj.g3appdriver.GCircle.Apps.ApprovalCode.Obj.SystemCode;
 import org.rmj.g3appdriver.GCircle.Apps.ApprovalCode.model.SCA;
 import org.rmj.g3appdriver.utils.SQLUtil;
 
+import java.io.File;
 import java.util.List;
 
 public class ApprovalCode {
@@ -56,8 +61,8 @@ public class ApprovalCode {
     private final DCASRequests poCASReqDao;
     private final DSCARqstEmp poDaoRstEmp;
 
-
     public final EmployeeMaster poMaster;
+    private final RImageInfo poImage;
     private final Application instance;
     private final GCircleApi poApi;
     private final HttpHeaders poHeaders;
@@ -71,7 +76,9 @@ public class ApprovalCode {
         this.poCASReqDao = GGC_GCircleDB.getInstance(instance).casrequestsDao();
         this.poDaoRstEmp = GGC_GCircleDB.getInstance(instance).scaRqstEmpDao();
         this.poMaster = new EmployeeMaster(instance);
+
         this.poApi = new GCircleApi(instance);
+        this.poImage = new RImageInfo(instance);
         this.poHeaders = HttpHeaders.getInstance(instance);
     }
 
@@ -89,6 +96,88 @@ public class ApprovalCode {
                 return new LoanApproval(instance);
         }
         return null;
+    }
+
+    public LiveData<List<ESCA_Request>> getAuthorizedFeatures(String fsVal){
+
+        EEmployeeInfo loUser = poDao.GetUserInfo();
+
+        String lsSqlQryxx = "SELECT *" +
+                " FROM xxxSCA_Request" +
+                " WHERE cSCATypex = " + SQLUtil.toSQL(fsVal)  +
+                " AND cRecdStat = '1'" +
+                " ORDER BY sSCATitle";
+
+        String lsCondition = "";
+        int lsEmpLvID = loUser.getEmpLevID();
+        String lsDeptIDx = loUser.getDeptIDxx();
+        String lsPostion = loUser.getPositnID();
+
+        /*if (lsEmpLvID == 4 ||
+                lsEmpLvID == 5 ||
+                loUser.getEmployID().equalsIgnoreCase("M00112000440")){
+            lsCondition  = "cAreaHead = '1'";*/
+
+        //todo: replaced the old validation above as requested
+        if (lsEmpLvID == 4 || loUser.getEmployID().equalsIgnoreCase("M00105000084")) {
+            lsCondition  = "cAreaHead = '1'"; //AREA HEAD, LEXTER OCAMPO
+        } else if (lsEmpLvID == 5 || loUser.getEmployID().equalsIgnoreCase("H00220000001")
+                || loUser.getEmployID().equalsIgnoreCase("M00111005387")) {
+            lsCondition  = "cAreaHead = '1'"; //GENERAL MANAGER, Tania Vanessa Cañete, MICHAEL CUISON
+        } else{
+            switch (lsDeptIDx){
+                case "021": //hcm
+                    lsCondition = "cHCMDeptx = '1'"; break;
+                case "022": //css
+                    lsCondition = "cCSSDeptx = '1'"; break;
+                case "034": //cm
+                    lsCondition = "cComplnce = '1'"; break;
+                case "025": //m&p
+                    lsCondition = "cMktgDept = '1'"; break;
+                case "027": //asm
+                    lsCondition = "cASMDeptx = '1'"; break;
+                case "035": //tele
+                    lsCondition = "cTLMDeptx = '1'"; break;
+                case "024": //scm
+                    lsCondition = "cSCMDeptx = '1'"; break;
+                case "026": //mis
+
+                    break;
+                case "015": //sales
+                    if (lsPostion.equals("091") ||
+                            lsPostion.equals("056") ||
+                            lsPostion.equals("299") ||
+                            lsPostion.equals("298")){
+                        //field specialist
+                        lsCondition = "sSCACodex = 'CA'";
+                    } else {
+                        lsCondition = "0=1";
+                    }
+                    break;
+                default: lsCondition = "0=1";
+            }
+        }
+
+        if (!lsCondition.isEmpty()){
+            lsSqlQryxx = MiscUtil.addCondition(lsSqlQryxx, lsCondition);
+        }
+
+        Log.d(TAG, lsSqlQryxx);
+
+        return poDao.getAuthorizedFeatures(new SimpleSQLiteQuery(lsSqlQryxx));
+    }
+
+    public LiveData<List<ECASApprovalCode>> GetCASApprovalCodes(){
+        return poCASDao.getCASApprovalCodes();
+    }
+    public LiveData<List<ECASRequests>> GetCASRequests(String fsSource){
+        return poCASReqDao.GetRequests(fsSource);
+    }
+    public LiveData<List<ECASRequests>> GetCASHistory(String fsSource){
+        return poCASReqDao.GetHistory(fsSource);
+    }
+    public LiveData<ECASRequests> GetRequestDetail(String sTransNox){
+        return poCASReqDao.GetRequestDetail(sTransNox);
     }
 
     public boolean ImportSCARequest(){
@@ -293,6 +382,7 @@ public class ApprovalCode {
                 return false;
             }
 
+            poCASDao.clear();
             JSONArray laDetail = loResponse.getJSONArray("detail");
             for (int i = 0; i < laDetail.length(); i++) {
 
@@ -313,21 +403,27 @@ public class ApprovalCode {
         }
     }
 
-    public boolean ImportCASRequests(String fsEmployID, String fsSrcCd){
+    public boolean ImportCASRequests(String fsEmployID, String fsSrcCd, Boolean fbyHistory){
         try{
             JSONObject params = new JSONObject();
             params.put("sEmployID", fsEmployID);
             params.put("sSourceCD", fsSrcCd);
+            params.put("fByHistory", fbyHistory);
 
             String lsResponse = WebClient.sendRequest(
                     poApi.getUrlCasRequests(),
                     params.toString(),
                     poHeaders.getHeaders());
 
+            Log.d("CAS REQUEST", lsResponse);
+
             if(lsResponse == null){
                 message = SERVER_NO_RESPONSE;
                 return false;
             }
+
+            //clear data to get accurate request
+            poCASReqDao.clear();
 
             JSONObject loResponse = new JSONObject(lsResponse);
             String lsResult = loResponse.getString("result");
@@ -355,6 +451,8 @@ public class ApprovalCode {
                 loRequests.setcTranStat(loResult.getString("cTranStat"));
                 loRequests.setdApproved(loResult.getString("dApproved"));
                 loRequests.setsAppSrcNo(loResult.getString("sAppSrcNo"));
+                loRequests.setxSupplier(loResult.getString("xSupplier"));
+                loRequests.setnTotal(loResult.getString("rqsTotal"));
 
                 poCASReqDao.SaveCASRequest(loRequests);
             }
@@ -365,6 +463,64 @@ public class ApprovalCode {
             message = getLocalMessage(e);
             return false;
         }
+    }
+
+    public boolean ImportCASAttachmentList(String fsSourceCd, String fsSourceNo){
+
+        try{
+            JSONObject params = new JSONObject();
+            params.put("sSourceCD", fsSourceCd);
+            params.put("sSourceNo", fsSourceNo);
+
+            String lsResponse = WebClient.sendRequest(
+                    poApi.getUrlSaveCASAttachments(),
+                    params.toString(),
+                    poHeaders.getHeaders());
+
+            Log.d(TAG, lsResponse);
+            if(lsResponse == null){
+                message = SERVER_NO_RESPONSE;
+                return false;
+            }
+
+            JSONObject loResponse = new JSONObject(lsResponse);
+            String lsResult = loResponse.getString("result");
+
+            if(lsResult.equalsIgnoreCase("error")){
+                JSONObject loError = loResponse.getJSONObject("error");
+                message = getErrorMessage(loError);;
+                return false;
+            }
+
+            //initialize target directory for the attachments
+            String lsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath() + "/CASApproval/0032/" + fsSourceNo + "/";
+            JSONArray laDetail = loResponse.getJSONArray("detail");
+
+            for (int i = 0; i < laDetail.length(); i++) {
+
+                JSONObject loResult = laDetail.getJSONObject(i);
+
+
+
+                poImage.SaveCASAttachments(
+                        loResult.getString("sTransNox"),
+                        loResult.getString("sSourceCd"),
+                        loResult.getString("sSourceNo"),
+                        loResult.getString("sFileName"),
+                        lsDir,
+                        loResult.getString("sMD5Hashx"),
+                        loResult.getString("sFileCode"),
+                        loResult.getString("sClientID"),
+                        loResult.getString("sDtlSrcNo")
+                );
+            }
+            return true;
+        } catch (Exception e){
+            e.printStackTrace();
+            message = getLocalMessage(e);
+            return false;
+        }
+
     }
 
     public boolean VerifyUserMatrix(String fsAuthType, String fsEmployID){
@@ -402,6 +558,7 @@ public class ApprovalCode {
     }
 
     public boolean UpdateCASRequest(String fsTransNox, String fsEmployID, String fscTranStat){
+
         try{
             JSONObject params = new JSONObject();
             params.put("sEmployID", fsEmployID);
@@ -413,7 +570,6 @@ public class ApprovalCode {
                     params.toString(),
                     poHeaders.getHeaders());
 
-            System.out.println(lsResponse);
             if(lsResponse == null){
                 message = SERVER_NO_RESPONSE;
                 return false;
@@ -438,91 +594,10 @@ public class ApprovalCode {
         }
     }
 
-    public LiveData<List<ESCA_Request>> getAuthorizedFeatures(String fsVal){
-
-        EEmployeeInfo loUser = poDao.GetUserInfo();
-
-        String lsSqlQryxx = "SELECT *" +
-                " FROM xxxSCA_Request" +
-                " WHERE cSCATypex = " + SQLUtil.toSQL(fsVal)  +
-                " AND cRecdStat = '1'" +
-                " ORDER BY sSCATitle";
-
-        String lsCondition = "";
-        int lsEmpLvID = loUser.getEmpLevID();
-        String lsDeptIDx = loUser.getDeptIDxx();
-        String lsPostion = loUser.getPositnID();
-
-        /*if (lsEmpLvID == 4 ||
-                lsEmpLvID == 5 ||
-                loUser.getEmployID().equalsIgnoreCase("M00112000440")){
-            lsCondition  = "cAreaHead = '1'";*/
-
-        //todo: replaced the old validation above as requested
-        if (lsEmpLvID == 4 || loUser.getEmployID().equalsIgnoreCase("M00105000084")) {
-            lsCondition  = "cAreaHead = '1'"; //AREA HEAD, LEXTER OCAMPO
-        } else if (lsEmpLvID == 5 || loUser.getEmployID().equalsIgnoreCase("H00220000001")
-                || loUser.getEmployID().equalsIgnoreCase("M00111005387")) {
-            lsCondition  = "cAreaHead = '1'"; //GENERAL MANAGER, Tania Vanessa Cañete, MICHAEL CUISON
-        } else{
-            switch (lsDeptIDx){
-                case "021": //hcm
-                    lsCondition = "cHCMDeptx = '1'"; break;
-                case "022": //css
-                    lsCondition = "cCSSDeptx = '1'"; break;
-                case "034": //cm
-                    lsCondition = "cComplnce = '1'"; break;
-                case "025": //m&p
-                    lsCondition = "cMktgDept = '1'"; break;
-                case "027": //asm
-                    lsCondition = "cASMDeptx = '1'"; break;
-                case "035": //tele
-                    lsCondition = "cTLMDeptx = '1'"; break;
-                case "024": //scm
-                    lsCondition = "cSCMDeptx = '1'"; break;
-                case "026": //mis
-
-                    break;
-                case "015": //sales
-                    if (lsPostion.equals("091") ||
-                            lsPostion.equals("056") ||
-                            lsPostion.equals("299") ||
-                            lsPostion.equals("298")){
-                        //field specialist
-                        lsCondition = "sSCACodex = 'CA'";
-                    } else {
-                        lsCondition = "0=1";
-                    }
-                    break;
-                default: lsCondition = "0=1";
-            }
-        }
-
-        if (!lsCondition.isEmpty()){
-            lsSqlQryxx = MiscUtil.addCondition(lsSqlQryxx, lsCondition);
-        }
-
-        Log.d(TAG, lsSqlQryxx);
-
-        return poDao.getAuthorizedFeatures(new SimpleSQLiteQuery(lsSqlQryxx));
-    }
-
-    public LiveData<List<ECASApprovalCode>> GetCASApprovalCodes(){
-        return poCASDao.getCASApprovalCodes();
-    }
-    public LiveData<List<ECASRequests>> GetCASRequests(String fsSource, String dFrom, String dTo){
-        return poCASReqDao.GetRequests(fsSource, dFrom, dTo);
-    }
-    public LiveData<List<ECASRequests>> GetCASHistory(String fsSource, String dFrom, String dTo){
-        return poCASReqDao.GetHistory(fsSource, dFrom, dTo);
-    }
-    public LiveData<ECASRequests> GetRequestDetail(String sTransNox){
-        return poCASReqDao.GetRequestDetail(sTransNox);
-    }
-
     public String GetDescription(String code){
         return poCASDao.getDescription(code);
     }
+
     public String getLatestStamp(){
         return poDaoRstEmp.GetLatestStamp();
     }

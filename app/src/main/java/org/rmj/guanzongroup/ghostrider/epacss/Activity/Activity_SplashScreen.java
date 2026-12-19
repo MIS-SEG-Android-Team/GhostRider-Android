@@ -15,8 +15,11 @@ import static org.rmj.g3appdriver.utils.ServiceScheduler.FIFTEEN_MINUTE_PERIODIC
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -24,6 +27,8 @@ import android.view.View;
 import android.widget.ProgressBar;
 
 import com.google.android.material.textview.MaterialTextView;
+import com.google.firebase.installations.FirebaseInstallations;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -31,8 +36,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.google.firebase.messaging.FirebaseMessaging;
-
+import org.rmj.g3appdriver.GCircle.room.Repositories.AppTokenManager;
 import org.rmj.g3appdriver.etc.AppConfigPreference;
 import org.rmj.g3appdriver.etc.AppConstants;
 import org.rmj.g3appdriver.etc.MessageBox;
@@ -51,7 +55,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @SuppressLint("CustomSplashScreen")
-public class Activity_SplashScreen extends AppCompatActivity {
+public class Activity_SplashScreen extends AppCompatActivity{
     public static final String TAG = Activity_SplashScreen.class.getSimpleName();
 
     private VMSplashScreen mViewModel;
@@ -78,29 +82,23 @@ public class Activity_SplashScreen extends AppCompatActivity {
         lblVrsion = findViewById(R.id.lbl_versionInfo);
         lblVrsion.setText(BuildConfig.VERSION_NAME);
 
+        FirebaseMessaging.getInstance().getToken()
+                .addOnSuccessListener(token -> {
+                    Log.e("FCM_DEBUG", "TOKEN = " + token);
+
+                    AppTokenManager poToken = new AppTokenManager(getApplication());
+                    poToken.SaveFirebaseToken(token);
+                    AppConfigPreference.getInstance(this).setAppToken(token);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("FCM_DEBUG", "ERROR", e);
+                });
+
         new TransparentToolbar(Activity_SplashScreen.this).SetupActionbar();
         startService(new Intent(Activity_SplashScreen.this, GMessagingService.class));
 
         InitActivityResultLaunchers();
         InitializeAppContentDisclosure();
-
-        FirebaseMessaging.getInstance().getToken()
-                .addOnCompleteListener(task -> {
-                    if (!task.isSuccessful()) {
-                        Log.w(TAG, "Fetching FCM registration token failed", task.getException());
-                        Log.d("FIREBASE TOKEEN", task.getResult());
-                        Log.d("FIREBASE TOKEEN", task.getException().getMessage());
-                        return;
-                    }
-
-                    // Get new FCM registration token
-                    String token = task.getResult();
-
-                    Log.d("FIREBASE TOKEEN", token);
-
-                    mViewModel.SaveFirebaseToken(token);
-                    AppConfigPreference.getInstance(Activity_SplashScreen.this).setAppToken(token);
-                });
 
         AppDirectoryCreator loCreator = new AppDirectoryCreator();
         if(loCreator.createAppDirectory(Activity_SplashScreen.this)){
@@ -108,6 +106,27 @@ public class Activity_SplashScreen extends AppCompatActivity {
         } else {
             Log.e(TAG, loCreator.getMessage());
         }
+    }
+
+    private void OpenPlayStoreAndExit() {
+        String packageName = getPackageName();
+
+        Intent intent = new Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=" + packageName)
+        );
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)
+            ));
+        }
+
+        finishAffinity();
     }
 
     private void InitializeAppContentDisclosure(){
@@ -174,32 +193,72 @@ public class Activity_SplashScreen extends AppCompatActivity {
     }
 
     private void InitializeAppData(){
-        mViewModel.InitializeData(new VMSplashScreen.OnInitializeCallback() {
+
+        mViewModel.CheckVersion(new VMSplashScreen.OnCheckVersion() {
             @Override
-            public void OnProgress(String args, int progress) {
-                prgrssBar.setProgress(progress);
+            public void OnUpdated() {
+
+                mViewModel.InitializeData(new VMSplashScreen.OnInitializeCallback() {
+                    @Override
+                    public void OnProgress(String args, int progress) {
+                        prgrssBar.setProgress(progress);
+                    }
+
+                    @Override
+                    public void OnSuccess() {
+                        startActivity(new Intent(Activity_SplashScreen.this, Activity_Main.class));
+                        finish();
+                    }
+
+                    @Override
+                    public void OnNoSession() {
+                        poLogin.launch(new Intent(Activity_SplashScreen.this, Activity_Login.class));
+                    }
+
+                    @Override
+                    public void OnFailed(String message) {
+                        poMessage.initDialog();
+                        poMessage.setIcon(R.drawable.baseline_error_24);
+                        poMessage.setTitle("Guanzon Circle");
+                        poMessage.setMessage(message);
+                        poMessage.setPositiveButton("Okay", (view, dialog) -> {
+                            dialog.dismiss();
+                            finish();
+                        });
+                        poMessage.show();
+                    }
+                });
+
             }
 
             @Override
-            public void OnSuccess() {
-                startActivity(new Intent(Activity_SplashScreen.this, Activity_Main.class));
-                finish();
-            }
-
-            @Override
-            public void OnNoSession() {
-                poLogin.launch(new Intent(Activity_SplashScreen.this, Activity_Login.class));
-            }
-
-            @Override
-            public void OnFailed(String message) {
+            public void OnOutdated(String message) {
                 poMessage.initDialog();
                 poMessage.setIcon(R.drawable.baseline_error_24);
-                poMessage.setTitle("Guanzon Circle");
+                poMessage.setTitle("Time for Update");
                 poMessage.setMessage(message);
-                poMessage.setPositiveButton("Okay", (view, dialog) -> {
-                    dialog.dismiss();
-                    finish();
+                poMessage.setPositiveButton("Okay", new MessageBox.DialogButton() {
+                    @Override
+                    public void OnButtonClick(View view, AlertDialog dialog) {
+                        dialog.dismiss();
+                        OpenPlayStoreAndExit();
+                    }
+                });
+                poMessage.show();
+            }
+
+            @Override
+            public void OnError(String message) {
+                poMessage.initDialog();
+                poMessage.setIcon(R.drawable.baseline_error_24);
+                poMessage.setTitle("Application Error");
+                poMessage.setMessage(message);
+                poMessage.setPositiveButton("Okay", new MessageBox.DialogButton() {
+                    @Override
+                    public void OnButtonClick(View view, AlertDialog dialog) {
+                        dialog.dismiss();
+                        finishAffinity();
+                    }
                 });
                 poMessage.show();
             }

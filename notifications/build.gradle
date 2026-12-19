@@ -62,9 +62,8 @@ dependencies {
     testImplementation 'org.json:json:20200518'
     implementation 'commons-io:commons-io:2.16.1'
 
-    implementation 'com.github.amitshekhariitbhu:PRDownloader:1.0.1'
+    implementation 'com.github.amitshekhariitbhu:PRDownloader:1.0.2'
     implementation 'org.apache.commons:commons-collections4:4.4'
-    implementation 'com.github.mhiew:android-pdf-viewer:3.2.0-beta.3'
 
     testImplementation 'org.robolectric:robolectric:4.8.1'
 }
